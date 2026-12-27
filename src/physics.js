@@ -123,3 +123,13 @@ export function glance(m1, m2, u, deg) {
   const q = (deg * Math.PI) / 180, v2 = (2 * m1 * u * Math.cos(q)) / (m1 + m2), x = u - (m2 / m1) * v2 * Math.cos(q), y = (m2 / m1) * v2 * Math.sin(q);
   return { v2, x, y, v1: Math.hypot(x, y), a: (Math.atan2(y, x) * 180) / Math.PI };
 }
+
+/** 움직이던 물체가 용수철을 누르는 최대 길이. g가 0이면 수평, 아니면 위에서 아래로 */
+export const squash = (m, v, k, g = 0) => (m * g + Math.sqrt((m * g) ** 2 + k * m * v * v)) / k;
+/** 일정한 일률 P, 일정한 저항 F로 달리는 물체의 속력. [시각, 속력] 목록 */
+export function drive(m, P, F, T, u = 0, n = 2000) {
+  const h = T / n, o = [[0, u]]; let K = 0.5 * m * u * u; // 운동 에너지로 적분하면 v = 0에서도 발산하지 않는다
+  const d = (k) => P - F * Math.sqrt((2 * Math.max(k, 0)) / m);
+  for (let i = 1; i <= n; i++) { const a = d(K), b = d(K + (a * h) / 2), c = d(K + (b * h) / 2), e = d(K + c * h); K = Math.max(0, K + (h * (a + 2 * b + 2 * c + e)) / 6); o.push([i * h, Math.sqrt((2 * K) / m)]); }
+  return o;
+}

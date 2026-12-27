@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot, pair, cell, shm, shmE, wave, snell, slits, orders, harmonic, forced, damped, doppler, atwood, ramp, pull, settle, hit, glance } from '../src/physics.js';
+import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot, pair, cell, shm, shmE, wave, snell, slits, orders, harmonic, forced, damped, doppler, atwood, ramp, pull, settle, hit, glance, squash, drive } from '../src/physics.js';
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
 test('등가속도 운동: v² = u² + 2as', () => { for (const [u, a, t] of [[5, -2, 4], [-8, 1.5, 6], [0, 3, 2]]) { const r = suvat(u, a, t); near(r.v ** 2, u * u + 2 * a * r.s, 1e-9); } assert.equal(suvat(5, -2, 2).turn, null); near(suvat(5, -2, 4).turn, 2.5, 1e-12); assert.equal(suvat(5, 0, 4).turn, null); });
@@ -30,3 +30,5 @@ test('도르래: 두 물체의 운동 방정식을 모두 만족한다', () => {
 test('마찰: 멈춰 있으면 알짜힘 0, 넘으면 운동 마찰', () => { const s = ramp(2, 20, 0.5, 0.4); assert.equal(s.go, false); near(s.F, s.P, 1e-12); const t = ramp(2, 40, 0.5, 0.4); near(t.P - t.F, 2 * t.a, 1e-9); near(pull(2, 5, 0.5, 0.4).F, 5, 1e-12); const p = pull(2, 20, 0.5, 0.4); near(p.F, 0.4 * 2 * 9.8, 1e-9); near(20 - p.F, 2 * p.a, 1e-9); });
 test('종단 속도에서 세 힘이 평형을 이룬다', () => { const r = 2e-3, V = (4 / 3) * Math.PI * r ** 3; for (const d of [8000, 300]) near((d - 900) * V * 9.8, 6 * Math.PI * 0.5 * r * settle(r, d, 900, 0.5).v, 1e-9); });
 test('충돌: 운동량 보존, 탄성이면 에너지 보존, 붙으면 속도가 같다', () => { for (const e of [0, 1]) { const r = hit(3, 2, 5, -1, e); near(3 * r.v1 + 2 * r.v2, 13, 1e-9); if (e) near(r.K0, r.K1, 1e-9); else near(r.v1, r.v2, 1e-12); } const g = glance(2, 3, 6, 40), q = (40 * Math.PI) / 180; near(2 * g.x + 3 * g.v2 * Math.cos(q), 12, 1e-9); near(2 * g.y, 3 * g.v2 * Math.sin(q), 1e-9); near(2 * g.v1 ** 2 + 3 * g.v2 ** 2, 72, 1e-9); const s = glance(1, 1, 6, 35); near(s.a + 35, 90, 1e-9); });
+test('용수철: 멈춘 순간의 에너지가 맞고 움직임을 따라가도 같다', () => { for (const g of [0, 9.8]) { const [m, v, k] = [0.6, 2, 700], x = squash(m, v, k, g); near(0.5 * k * x * x, 0.5 * m * v * v + m * g * x, 1e-9); let y = 0, u = v; const h = 1e-6; while (u > 0) { u += h * (g - (k * y) / m); y += h * u; } near(y, x, 1e-4); } });
+test('일정한 일률: 저항이 없으면 v = √(2Pt/m), 있으면 P/F에 다가간다', () => { near(drive(1000, 40000, 0, 8).at(-1)[1], Math.sqrt((2 * 40000 * 8) / 1000), 1e-6); near(drive(1000, 40000, 2000, 200).at(-1)[1], 20, 1e-3); });

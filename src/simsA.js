@@ -1,7 +1,7 @@
 // 단원 A의 예측 모드 시뮬레이션
-import { frame, path } from './plot.js';
+import { frame, path, sankey } from './plot.js';
 import { pick, rng, f, pad, vec, svg, line, txt, ease } from './simkit.js';
-import { atwood, ramp, pull, settle, hit, glance } from './physics.js';
+import { atwood, ramp, pull, settle, hit, glance, squash, drive } from './physics.js';
 const G = 9.8, R = Math.PI / 180, box = (x, y, w, h, c = 'res') => `<rect class="${c}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3"/>`, dot = (x, y, r = 6) => `<circle class="dt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/>`;
 const span = (n, b = 1) => Array.from({ length: n + 1 }, (_, i) => (i / n) * b);
 
@@ -93,6 +93,54 @@ export const A_SIMS = {
     before: (q, W) => vertFig(q, 0, W, false), dur: () => 5, draw: (q, t, W, T) => vertFig(q, t / T, W, true),
     see: '장력은 가장 낮은 점에서 최대, 꼭대기에서 최소이고 두 값의 차이는 $2mg$다. 그래프가 0 아래로 내려가는 구간은 줄이 낼 수 없는 힘이므로 실제로는 줄이 느슨해진다.',
   },
+  work: {
+    t: '비스듬한 힘이 하는 일', d: '물체가 오른쪽으로 움직이는 동안 일정한 힘이 작용한다. 힘과 변위 사이의 각을 보고 힘이 한 일을 예측한다.',
+    p: { F: ['힘', 'N', 5, 60, 5], s: ['변위', 'm', 1, 10, 0.5], a: ['힘과 변위 사이의 각', '°', 0, 180, 5] },
+    fresh: () => ({ F: rng(5, 60, 5), s: rng(1, 10, 0.5), a: pick([0, 30, 40, 60, 75, 90, 120, 135, 150, 180]) }),
+    ask(q) { const W = q.F * q.s * Math.cos(q.a * R), O = ['음수', '0', '양수']; return [{ l: '한 일의 부호', o: O, v: Math.abs(W) < 1e-9 ? '0' : W < 0 ? '음수' : '양수', s: '각이 90°보다 작으면 양수, 90°면 0, 크면 음수다.' }, { l: '힘이 한 일', u: 'J', v: W, tol: 1, s: `$W=Fs\\cos\\theta=${q.F}\\times${f(q.s)}\\cos${q.a}^\\circ$` }]; },
+    before: (q, W, w) => workFig(q, 0, w, false), dur: () => 3, draw: (q, t, W, T, m, w) => workFig(q, t / T, w, true),
+    see: '힘을 변위 방향의 성분(주황)과 수직인 성분으로 나누면, 일을 하는 것은 주황색 성분뿐이다. 음의 일은 물체에서 에너지를 가져간다는 뜻이다.',
+  },
+  fxg: {
+    t: '힘–거리 그래프와 운동 에너지', d: '매번 새로 만들어지는 힘–거리 그래프에서 힘이 한 일과 나중 속력을 읽는다. 다른 힘은 없다.', p: null,
+    fresh: () => { const a = rng(2, 6), b = a + rng(2, 6), m = rng(1, 6), F = rng(6, 20, 2), G2 = pick([0, 0, -4, -6]), J = F * a + ((F + G2) / 2) * (b - a), u = rng(0, 4); return { P: [[0, F], [a, F], [b, G2]], m, u, J }; },
+    ask(q) { const [[, F], [a], [b, g]] = q.P; return [{ l: `${b} m를 가는 동안 힘이 한 일`, u: 'J', v: q.J, tol: 1.5, s: `축 아래의 넓이는 음수로 더한다: $${F}\\times${a}+\\tfrac12\\times(${F}+(${g}))\\times${b - a}$` }, { l: `질량 ${q.m} kg, 처음 속력 ${q.u} m s⁻¹일 때 나중 속력`, u: 'm s⁻¹', v: Math.sqrt(q.u ** 2 + (2 * q.J) / q.m), tol: 0.2, s: `$v=\\sqrt{u^2+\\dfrac{2W}m}=\\sqrt{${q.u}^2+\\dfrac{2\\times${f(q.J)}}{${q.m}}}$` }]; },
+    before: (q, W) => fxgFig(q, 0, W, false), dur: () => 4, draw: (q, t, W, T) => fxgFig(q, t / T, W, true),
+    see: '색칠한 넓이가 늘어난 만큼 운동 에너지가 늘어난다. 힘이 0이 되는 곳에서 운동 에너지가 최대이고, 힘이 음수가 되면 줄어든다.',
+  },
+  drv: {
+    t: '일정한 일률로 달리는 자동차', d: '정지해 있던 자동차가 일정한 일률로 달린다. 움직임을 방해하는 힘은 일정하다고 놓았다.',
+    p: { P: ['일률', 'kW', 10, 100, 5], m: ['질량', 'kg', 800, 2000, 100], F: ['방해하는 힘', 'N', 500, 3000, 100] },
+    fresh: () => ({ P: rng(20, 100, 5), m: rng(800, 2000, 100), F: rng(1000, 3000, 100) }),
+    ask(q) { const V = (q.P * 1000) / q.F, D = (q.P * 1000) / (V / 2); return [{ l: '최대 속력', u: 'm s⁻¹', v: V, tol: 0.6, s: `구동력이 방해하는 힘과 같아진다: $v=\\dfrac PF=\\dfrac{${q.P}\\times10^3}{${q.F}}$` }, { l: '최대 속력의 절반일 때 가속도', u: 'm s⁻²', v: (D - q.F) / q.m, tol: 0.06, s: `구동력은 $\\dfrac P{v/2}=${f(D, 0)}\\,\\mathrm N$이고 $a=\\dfrac{${f(D, 0)}-${q.F}}{${q.m}}$` }, { l: '속력이 커질수록 가속도는', o: ['커진다', '일정하다', '작아진다'], v: '작아진다', s: '구동력 $P/v$가 줄어들어 저항력과의 차이가 좁아진다.' }]; },
+    before: (q, W) => drvFig(q, 0, W, false), dur: () => 4, draw: (q, t, W, T) => drvFig(q, t / T, W, true),
+    see: '두 힘이 만나는 순간 알짜힘이 0이 되어 속력이 더 커지지 않는다. 일률이 일정하면 가속도가 일정할 수 없다.',
+  },
+  roll: {
+    t: '비탈을 내려오는 수레', d: '수레를 비탈 위에서 가만히 놓는다. 바닥에서의 속력과, 처음 퍼텐셜 에너지가 어디로 갔는지를 예측한다.',
+    p: { m: ['질량', 'kg', 0.5, 10, 0.5], h: ['높이', 'm', 1, 30, 1], L: ['비탈의 길이', 'm', 30, 100, 5], F: ['저항력', 'N', 0, 20, 0.5] }, modes: [['0', '저항 없음'], ['1', '저항 있음']],
+    fresh: () => { let q; do q = { m: rng(1, 10, 0.5), h: rng(4, 30), L: rng(30, 100, 5), F: rng(0.5, 10, 0.5) }; while (q.F * q.L > 0.7 * q.m * G * q.h); return q; },
+    ask(q, m) { const E = q.m * G * q.h, W = m === '1' ? Math.min(E, q.F * q.L) : 0, v = Math.sqrt((2 * (E - W)) / q.m), A = [{ l: '바닥에서의 속력', u: 'm s⁻¹', v, tol: 0.3, s: m === '0' ? `$v=\\sqrt{2gh}=\\sqrt{2\\times9.8\\times${q.h}}$. 질량과 비탈의 길이는 관계없다.` : `$\\tfrac12mv^2=mgh-Fs=${f(E, 0)}-${f(W, 0)}$ (J)` }]; return m === '0' ? A.concat({ l: '질량을 2배로 하면 바닥에서의 속력은', o: ['커진다', '같다', '작아진다'], v: '같다', s: '$mgh=\\tfrac12mv^2$에서 질량이 지워진다.' }) : A.concat({ l: '운동 에너지로 바뀐 비율', u: '%', v: (100 * (E - W)) / E, tol: 2, s: `$\\dfrac{${f(E - W, 0)}}{${f(E, 0)}}$. 나머지는 저항력이 한 일만큼 열로 바뀐다.` }); },
+    before: (q, W, w, m) => rollFig(q, 0, w, m, false), dur: () => 4, draw: (q, t, W, T, m, w) => rollFig(q, t / T, w, m, true),
+    see: (m) => (m === '0' ? '막대의 전체 길이(역학적 에너지)는 변하지 않는다. 바닥에서의 속력은 비탈의 모양과 관계없이 높이만으로 정해진다.' : '저항력이 한 일은 움직인 거리에 비례하므로 비탈이 길수록 손실이 크다. 세 막대의 합은 늘 처음 퍼텐셜 에너지와 같다. 저항력이 너무 크면 바닥까지 가지 못한다.'),
+  },
+  sprg: {
+    t: '용수철을 누르는 물체', d: '움직이던 물체가 용수철에 닿아 누르다가 순간적으로 멈춘다. 용수철이 줄어든 최대 길이와 그때 저장된 에너지를 예측한다.',
+    p: { m: ['질량', 'kg', 0.2, 3, 0.1], v: ['닿기 직전의 속력', 'm s⁻¹', 0.5, 5, 0.5], k: ['용수철 상수', 'N m⁻¹', 100, 1500, 50] }, modes: [['0', '수평'], ['1', '연직 아래로']],
+    fresh: () => ({ m: rng(0.3, 3, 0.1), v: rng(1, 4, 0.5), k: rng(150, 1200, 50) }),
+    ask(q, m) { const x = squash(q.m, q.v, q.k, m === '1' ? G : 0), K = 0.5 * q.m * q.v ** 2, E = 0.5 * q.k * x * x; return [{ l: '줄어든 최대 길이', u: 'cm', v: x * 100, tol: 0.4, s: m === '0' ? `$\\tfrac12kx^2=\\tfrac12mv^2$에서 $x=v\\sqrt{\\dfrac mk}$` : `$\\tfrac12kx^2=\\tfrac12mv^2+mgx$를 $x$에 대해 푼다. 누르는 동안 중력도 일을 한다.` }, { l: '저장된 탄성 퍼텐셜 에너지', u: 'J', v: E, tol: 0.1, s: m === '0' ? `처음 운동 에너지 $${f(K, 2)}\\,\\mathrm J$와 같다.` : `운동 에너지 $${f(K, 2)}$에 중력이 한 일 $${f(E - K, 2)}$를 **더한** 값이다 (J).` }, { l: '멈춘 순간의 가속도는', o: ['0이다', '운동하던 방향과 반대다', '운동하던 방향과 같다'], v: '운동하던 방향과 반대다', s: '속도는 0이지만 용수철이 가장 많이 줄어 있으므로 알짜힘이 되미는 방향으로 가장 크다.' }]; },
+    before: (q, W, w, m) => sprgFig(q, 0, w, m, false), dur: () => 4, draw: (q, t, W, T, m, w) => sprgFig(q, t / T, w, m, true),
+    see: (m) => (m === '0' ? '운동 에너지와 탄성 퍼텐셜 에너지의 합이 일정하다. 줄어든 최대 길이는 속력에 비례한다.' : '용수철에 닿은 직후에는 무게가 탄성력보다 커서 물체가 조금 더 빨라진다. 멈춘 순간의 탄성 퍼텐셜 에너지는 처음 운동 에너지보다 크다.'),
+  },
+  flow: {
+    t: '효율과 샌키 도표', d: '에너지가 두 단계를 거쳐 바뀐다. 단계마다의 효율을 보고 쓸모 있는 출력과 전체 효율을 예측한다.',
+    p: { E: ['공급한 에너지', 'kJ', 20, 200, 10], a: ['첫 단계의 효율', '%', 10, 95, 5], b: ['둘째 단계의 효율', '%', 10, 95, 5] },
+    fresh: () => ({ E: rng(40, 200, 10), a: rng(25, 90, 5), b: rng(25, 90, 5) }),
+    ask(q) { const e = (q.a * q.b) / 100; return [{ l: '전체 효율', u: '%', v: e, tol: 1, s: `두 효율을 곱한다: $${f(q.a / 100, 2)}\\times${f(q.b / 100, 2)}$. 더하거나 평균을 내지 않는다.` }, { l: '쓸모 있는 출력', u: 'kJ', v: (q.E * e) / 100, tol: 1, s: `$${q.E}\\times${f(e / 100, 3)}$` }, { l: '둘째 단계에서 잃은 에너지', u: 'kJ', v: (q.E * q.a * (100 - q.b)) / 1e4, tol: 1, s: `첫 단계를 지난 에너지 $${f((q.E * q.a) / 100)}\\,\\mathrm{kJ}$의 ${100 - q.b}%다.` }]; },
+    before: (q, W, w) => svg(w, 120, '두 단계의 에너지 전환', box(14, 40, 96, 44) + txt(62, 58, '공급') + txt(62, 76, `${q.E} kJ`) + vec(114, 62, w / 2 - 170, 0, '', 'ar') + box(w / 2 - 50, 40, 100, 44) + txt(w / 2, 58, '첫 단계') + txt(w / 2, 76, `${q.a}%`) + vec(w / 2 + 54, 62, w / 2 - 170, 0, '', 'ar') + box(w - 110, 40, 96, 44) + txt(w - 62, 58, '둘째 단계') + txt(w - 62, 76, `${q.b}%`)), dur: () => 0.1,
+    draw: (q) => { const A = (q.E * (100 - q.a)) / 100, B = (q.E * q.a * (100 - q.b)) / 1e4; return sankey({ i: '공급', u: ' kJ', sk: [['쓸모 있는 출력', +(q.E - A - B).toFixed(1)], ['첫 단계의 손실', +A.toFixed(1)], ['둘째 단계의 손실', +B.toFixed(1)]] }); },
+    see: '화살표의 너비가 에너지의 양에 비례한다. 단계가 늘어날수록 전체 효율은 가장 낮은 단계의 효율보다도 작아진다.',
+  },
 };
 
 function atwFig(q, k, w, show) {
@@ -143,4 +191,32 @@ function bankFig(q, k, w, m, show) {
 function vertFig(q, k, W, show) {
   const c0 = (q.m * q.v * q.v) / q.r, w0 = q.m * G, T = (p) => c0 + w0 * Math.cos(p), h = 270, a = 2 * Math.PI * k, C = [W / 2, h / 2], r = 78, p = [C[0] + r * Math.sin(a), C[1] + r * Math.cos(a)], L = 62 / (c0 + w0), yr = pad(Math.min(0, c0 - w0), c0 + w0), t = T(a), g = span(80, 360);
   return `<div class="two">${svg(W, h, '연직 원을 도는 물체와 힘', `<circle class="gh" cx="${C[0]}" cy="${C[1]}" r="${r}"/>${dot(C[0], C[1], 3)}${line(C, p)}${show ? vec(p[0], p[1], 0, w0 * L, '', 'ar') + vec(p[0], p[1], -Math.sin(a) * t * L, -Math.cos(a) * t * L, '', 'fa') + txt(8, 18, `장력(빨강) ${f(t)} N`, 'start') + txt(8, 36, `무게(초록) ${f(w0)} N`, 'start') : ''}${dot(p[0], p[1], 7)}`)}${frame({ xr: [0, 360], yr: show ? yr : [0, 1], xl: '가장 낮은 점에서 돈 각 / °', yl: '장력 / N', w: W, h }, (x, y) => (show ? `<path class="gh" d="${path(g.map((z) => [z, T(z * R)]), x, y)}"/><path class="cv" d="${path(g.filter((z) => z <= k * 360 + 1e-9).map((z) => [z, T(z * R)]), x, y)}"/><circle class="dt" cx="${x(k * 360)}" cy="${y(t)}" r="5"/>` : ''))}</div>`;
+}
+
+const bars = (x, y, w, L, top) => L.map(([n, v, c], i) => txt(x, y + i * 24 + 4, n, 'start') + `<rect class="${c}" x="${x + 104}" y="${y + i * 24 - 8}" width="${Math.max(0, (v / top) * (w - 200)).toFixed(1)}" height="16"/>` + txt(x + w, y + i * 24 + 4, `${f(v, v < 10 ? 2 : 0)} J`, 'end')).join('');
+function workFig(q, k, w, show) {
+  const h = 210, y0 = 160, S = Math.min(w - 260, 40 * q.s), x = w / 2 - S / 2 + S * ease(k), a = q.a * R, L = 34 + q.F, c = [x, y0 - 20], X = Math.cos(a) * L;
+  return svg(w, h, '물체에 비스듬히 작용하는 힘과 변위', line([12, y0], [w - 12, y0]) + `<path class="gh" d="M${w / 2 - S / 2} ${y0 + 8}H${w / 2 + S / 2}"/>` + box(x - 24, y0 - 40, 48, 40) + vec(c[0], c[1], X, -Math.sin(a) * L, `${q.F} N`) + (show && Math.abs(X) > 4 ? vec(c[0], c[1] + 9, X, 0, '', 'tg') : '') + vec(w / 2 - S / 2, y0 + 30, S, 0, `변위 ${f(q.s)} m`, 'ar') + (show ? txt(12, 20, `지금까지 한 일 ${f(q.F * q.s * Math.cos(a) * ease(k))} J`, 'start') : ''));
+}
+function fxgFig(q, k, W, show) {
+  const [[, F], [a], [b, g]] = q.P, fo = (x) => (x <= a ? F : F + ((g - F) * (x - a)) / (b - a)), N = 120, X = span(N, b), K = [0.5 * q.m * q.u ** 2]; for (let i = 1; i <= N; i++) K.push(K[i - 1] + ((fo(X[i]) + fo(X[i - 1])) / 2) * (b / N));
+  const n = Math.round(k * N), z = g < 0 ? a + ((b - a) * F) / (F - g) : b, part = (c, s) => (c.length > 1 ? `<path class="${s}" d="@"/>` : ''), up = X.slice(0, n + 1).filter((x) => x <= z).concat(X[n] > z ? [z] : []), dn = X.slice(0, n + 1).filter((x) => x > z);
+  return `<div class="two">${frame({ xr: [0, b * 1.08], yr: [Math.min(0, g * 1.4), F * 1.2], xl: '거리 / m', yl: '힘 / N', w: W, h: 260 }, (x, y) => (show ? part(up, 'pos').replace('@', `${path([[0, 0], ...up.map((t) => [t, fo(t)]), [up.at(-1), 0]], x, y)}Z`) + part(dn, 'neg').replace('@', `${path([[z, 0], ...dn.map((t) => [t, fo(t)]), [dn.at(-1), 0]], x, y)}Z`) : '') + `<path class="cv" d="${path(q.P, x, y)}"/>`)}${frame({ xr: [0, b * 1.08], yr: [0, show ? Math.max(...K) * 1.12 : 100], xl: '거리 / m', yl: '운동 에너지 / J', w: W, h: 260 }, (x, y) => (show ? `<path class="cv" d="${path(X.slice(0, n + 1).map((t, i) => [t, K[i]]), x, y)}"/>` : '') + `<circle class="dt" cx="${x(show ? X[n] : 0)}" cy="${y(show ? K[n] : K[0])}" r="5"/>`)}</div>`;
+}
+const drvMemo = new Map();
+function drvFig(q, k, W, show) {
+  const P = q.P * 1000, V = P / q.F, T = (3.2 * q.m * V) / q.F, key = `${q.P},${q.m},${q.F}`; if (!drvMemo.has(key)) { if (drvMemo.size > 20) drvMemo.clear(); drvMemo.set(key, drive(q.m, P, q.F, T, 0, 400)); }
+  const D = drvMemo.get(key), n = Math.round(k * 400), Y = q.F * 5, g = span(120, V * 1.05).filter((v) => v > P / Y), v = D[n][1];
+  return `<div class="two">${frame({ xr: [0, T], yr: show ? [0, V * 1.15] : [0, 1], xl: '시간 / s', yl: '속력 / m s⁻¹', w: W, h: 260 }, (x, y) => (show ? `<path class="gh" d="${path([[0, V], [T, V]], x, y)}"/><path class="cv" d="${path(D.slice(0, n + 1), x, y)}"/><circle class="dt" cx="${x(D[n][0])}" cy="${y(v)}" r="5"/>` : ''))}${frame({ xr: show ? [0, V * 1.15] : [0, 1], yr: [0, Y], xl: '속력 / m s⁻¹', yl: '힘 / N', w: W, h: 260 }, (x, y) => (show ? `<path class="c2" d="${path([[0, q.F], [V * 1.15, q.F]], x, y)}"/><path class="gh" d="${path(g.map((z) => [z, P / z]), x, y)}"/><path class="cv" d="${path(g.filter((z) => z <= v).map((z) => [z, P / z]), x, y)}"/>${v > P / Y ? `<circle class="dt" cx="${x(v)}" cy="${y(P / v)}" r="5"/>` : ''}${txt(x(V * 1.13), y(q.F) + 17, '방해하는 힘', 'end')}${txt(x(V * 0.42), y(P / (V * 0.42)) - 8, '구동력', 'start')}` : `<path class="c2" d="${path([[0, q.F], [1, q.F]], x, y)}"/>`))}</div>`;
+}
+function rollFig(q, k, w, m, show) {
+  const h = 300, E = q.m * G * q.h, F = m === '1' ? q.F : 0, end = Math.min(1, E / Math.max(1e-9, F * q.L)), z = show ? k * k * (F * q.L > E ? 0 : 1) : 0, H = 40 + 3 * q.h, X0 = 36, X1 = w - 90, y0 = 176, Y = (u) => y0 - H * (0.5 + 0.5 * Math.cos(Math.PI * u)), pt = (u) => [X0 + (X1 - X0) * u, Y(u)], g = span(50).map(pt), p = pt(z), hh = q.h * (0.5 + 0.5 * Math.cos(Math.PI * z)), lost = F * q.L * z, U = q.m * G * hh, K = Math.max(0, E - U - lost);
+  return svg(w, h, '비탈을 내려오는 수레와 에너지', `<path class="axl" d="${g.map((a, i) => `${i ? 'L' : 'M'}${a[0].toFixed(1)} ${a[1].toFixed(1)}`).join('')}H${w - 12}"/>` + dot(p[0], p[1] - 9, 9) + `<path class="gh" d="M${X0} ${y0 - H}V${y0}H${X1}"/>` + txt(X0 + 8, y0 - 10, `${q.h} m`, 'start') + (show ? bars(12, 214, w - 24, [['퍼텐셜 에너지', U, 'med'], ['운동 에너지', K, 'pos'], ...(m === '1' ? [['열로 바뀐 양', lost, 'neg']] : [])], E) : txt(w / 2, 222, `질량 ${f(q.m)} kg${m === '1' ? `, 비탈의 길이 ${q.L} m, 저항력 ${f(q.F)} N` : ''}`)) + (end < 1 ? txt(w / 2, 20, '저항력이 커서 바닥까지 가지 못한다') : ''));
+}
+function sprgFig(q, k, w, m, show) {
+  const g = m === '1' ? G : 0, X = squash(q.m, q.v, q.k, g), x = X * Math.sin((Math.PI / 2) * k), K0 = 0.5 * q.m * q.v ** 2, El = 0.5 * q.k * x * x, Gw = q.m * g * x, K = Math.max(0, K0 + Gw - El), top = 0.5 * q.k * X * X, s = 70 * Math.min(1, X / 0.35) * (x / X), n = 9;
+  const coil = (a, b, f2) => Array.from({ length: 2 * n + 1 }, (_, i) => f2(a + ((b - a) * i) / (2 * n), i === 0 || i === 2 * n ? 0 : i % 2 ? 9 : -9)).map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+  const L = 130, pic = m === '0' ? line([40, 30], [40, 96], [w - 12, 96]) + `<path class="axl" d="${coil(40, 40 + L - s, (a, b) => [a, 74 + b])}"/>` + box(40 + L - s, 52, 44, 44) + (show ? '' : vec(40 + L + 40, 40, -44, 0, '', 'ar')) + txt(w - 14, 30, `${f(q.m)} kg, ${f(q.v)} m s⁻¹, ${q.k} N m⁻¹`, 'end') : line([w * 0.2 - 50, 196], [w * 0.2 + 50, 196]) + `<path class="axl" d="${coil(196, 196 - L + s, (a, b) => [w * 0.2 + b, a])}"/>` + box(w * 0.2 - 22, 196 - L + s - 40, 44, 40) + txt(w - 14, 30, `${f(q.m)} kg, ${f(q.v)} m s⁻¹, ${q.k} N m⁻¹`, 'end');
+  const B = [['운동 에너지', K, 'pos'], ['탄성 에너지', El, 'med'], ...(m === '1' ? [['중력이 한 일', Gw, 'neg']] : [])];
+  return m === '0' ? svg(w, 190, '수평 용수철을 누르는 물체', pic + (show ? bars(12, 130, w - 24, B, top) + txt(12, 184, `줄어든 길이 ${f(x * 100)} cm`, 'start') : '')) : svg(w, 214, '연직 용수철을 누르는 물체', pic + (show ? bars(w * 0.36, 90, w * 0.64 - 14, B, top) + txt(w * 0.36, 176, `줄어든 길이 ${f(x * 100)} cm`, 'start') : ''));
 }

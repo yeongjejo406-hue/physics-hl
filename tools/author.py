@@ -73,9 +73,20 @@ def plot(xl, yl, xr, yr, curves, note="", ticks=None):
     return d
 
 
+def dots(x, y, err=0):
+    """plot의 ticks에 넣는 측정점. err는 세로 오차 막대의 절반(하나 또는 목록)"""
+    e = list(err) if hasattr(err, "__len__") else [err] * len(x)
+    return dict(pts=[[round(a, 4), round(b, 4)] for a, b in zip(x, y)], err=[round(v, 4) for v in e])
+
+
 def fig(b, forces, note=""):
     """자유 물체도. forces는 (이름, 각도, 길이[, 점선 1]) 목록. 각도는 오른쪽이 0, 위가 90"""
     return dict(b=b, fb=[list(f) for f in forces], note=note)
+
+
+def flow(name, parts, u="", note=""):
+    """샌키 도표. parts는 (이름, 양) 목록이고 첫째가 쓸모 있는 출력, 나머지는 손실"""
+    return dict(i=name, sk=[list(p) for p in parts], u=u, note=note)
 
 
 def dump(topic, meta, path):
