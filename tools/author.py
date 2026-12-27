@@ -99,6 +99,11 @@ def ring(parts, note=""):
     return dict(pie=[[n, float(f"{v:.5g}")] for n, v in parts], note=note)
 
 
+def st(xr, yr, b=None, pts=(), lines=(), u="", s=0, g=1, note=""):
+    """시공간 도표. b는 둘째 기준틀의 v/c, s는 그 눈금 개수, g=0이면 숫자를 뺀다. pts (x,ct,이름[,dx,dy]), lines (x1,ct1,x2,ct2,클래스[,이름[,dx,dy]])"""
+    return dict(sp=dict(xr=list(xr), yr=list(yr), b=b, s=s, u=u, g=g, p=[[round(v, 4) if isinstance(v, float) else v for v in q] for q in pts], l=[[round(v, 4) if isinstance(v, float) else v for v in q] for q in lines]), note=note)
+
+
 def dump(topic, meta, path):
     """이미지 크기를 붙여 저장하고 검산 결과를 찍는다."""
     for it in topic["items"]:

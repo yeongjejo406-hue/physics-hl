@@ -5,12 +5,13 @@ import { inl } from './text.js';
 import { parseNum } from './grade.js';
 import { pick, rng, f, pad, arrow } from './simkit.js';
 import { A_SIMS } from './simsA.js';
+import { R_SIMS } from './simsR.js';
 
 const memo = new Map(), shoot = (...a) => { const k = a.join(); if (!memo.has(k)) { if (memo.size > 40) memo.clear(); memo.set(k, calc(...a)); } return memo.get(k); };
 const at = (P, t) => { let i = Math.min(P.length - 1, Math.max(0, Math.round((t / P[P.length - 1][0]) * (P.length - 1)))); return P[i]; };
 
 export const SIMS = {
-  ...A_SIMS,
+  ...A_SIMS, ...R_SIMS,
   suvat: {
     t: '등가속도 운동', d: '처음 속도와 가속도만 보고 나중 속도, 변위, 방향이 바뀌는지를 예측한다.',
     p: { u: ['처음 속도 u', 'm s⁻¹', -10, 10, 1], a: ['가속도 a', 'm s⁻²', -4, 4, 0.5], T: ['시간 t', 's', 2, 8, 1] },
@@ -373,7 +374,7 @@ export function mount(box, id) {
   const play = () => { const T = D.dur(q, mode); cancelAnimationFrame(raf); if (still) { t = T; paint(); return; } t = 0; playing = true; let last = 0; const k = Math.max(1, T / 5); const go = (n) => { if (last) t = Math.min(T, t + ((n - last) / 1000) * k); last = n; paint(); if (t < T) raf = requestAnimationFrame(go); else playing = false; }; raf = requestAnimationFrame(go); };
   const reveal = (ans) => {
     shown = true; const Q = D.ask(q, mode); let ok = 0;
-    const rows = Q.map((a, i) => { const g = ans?.[i], r = !ans ? null : a.o ? g === a.v : Math.abs(g - a.v) <= Math.max(a.tol, Math.abs(a.v) * 0.03); if (r) ok++; const n = a.u === '개' ? 0 : a.v && Math.abs(a.v) < 0.1 ? 3 : Math.abs(a.v) < 1 || a.u === 's' ? 2 : 1; return `<tr><th scope="row">${a.l}</th><td>${ans ? (a.o ? g : f(g, n)) : '—'}</td><td><b>${a.o ? a.v : `${f(a.v, n)} ${a.u}`}</b></td><td class="${r === null ? '' : r ? 'ok' : 'no'}">${r === null ? '' : r ? '맞음' : '다름'}</td></tr><tr class="why"><td colspan="4">${inl(a.s)}</td></tr>`; }).join('');
+    const rows = Q.map((a, i) => { const g = ans?.[i], r = !ans ? null : a.o ? g === a.v : Math.abs(g - a.v) <= Math.max(a.tol, Math.abs(a.v) * 0.03); if (r) ok++; const n = a.n ?? (a.u === '개' ? 0 : a.v && Math.abs(a.v) < 0.1 ? 3 : Math.abs(a.v) < 1 || a.u === 's' ? 2 : 1); return `<tr><th scope="row">${a.l}</th><td>${ans ? (a.o ? g : f(g, n)) : '—'}</td><td><b>${a.o ? a.v : `${f(a.v, n)} ${a.u}`}</b></td><td class="${r === null ? '' : r ? 'ok' : 'no'}">${r === null ? '' : r ? '맞음' : '다름'}</td></tr><tr class="why"><td colspan="4">${inl(a.s)}</td></tr>`; }).join('');
     $('.pred').innerHTML = ''; $('.simout').innerHTML = `<div class="tw"><table><thead><tr><th scope="col">양</th><th scope="col">예측</th><th scope="col">계산</th><th scope="col"></th></tr></thead><tbody>${rows}</tbody></table></div><p class="see">${inl(typeof D.see === 'function' ? D.see(mode) : D.see)}</p><div class="row"><button type="button" class="btn pri" data-x="new">새 값으로 다시</button><button type="button" class="btn" data-x="play">움직임 다시 보기</button></div>`; play();
   };
   box.onsubmit = (e) => { e.preventDefault(); const fd = new FormData(e.target), Q = D.ask(q, mode), a = Q.map((x, i) => { const v = fd.get('p' + i); return x.o ? v : v?.trim() ? parseNum(v) : null; }); if (a.some((v) => v === null || v === undefined)) { box.querySelector('.msg').textContent = '모든 칸에 예측을 적거나 막힘을 누른다.'; return; } reveal(a); };

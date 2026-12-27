@@ -142,3 +142,10 @@ export function rollDown(k, deg, L, g = 9.8) { const s = Math.sin((deg * Math.PI
 export function unwind(M, m, R, h, g = 9.8) { const I = 0.5 * m * R * R, a = g / (1 + I / (M * R * R)), v = Math.sqrt(2 * a * h); return { I, a, T: M * (g - a), v, w: v / R, Er: 0.5 * I * (v / R) ** 2, Et: 0.5 * M * v * v }; }
 /** 외부 토크가 없을 때 관성모멘트가 바뀌는 회전 */
 export const spin = (I1, w1, I2) => { const w2 = (I1 * w1) / I2; return { L: I1 * w1, w2, K1: 0.5 * I1 * w1 * w1, K2: 0.5 * I2 * w2 * w2 }; };
+
+/** 로런츠 인자. b는 v/c */
+export const gam = (b) => 1 / Math.sqrt(1 - b * b);
+/** S에서 잰 사건 (x, ct)를 +x 방향으로 b = v/c로 움직이는 S′의 좌표로 바꾼다 */
+export const boost = (x, ct, b) => { const g = gam(b); return { x: g * (x - b * ct), ct: g * (ct - b * x), g }; };
+/** S′에서 잰 속도 u와 S′의 속도 v를 합쳐 S에서 잰 속도. 모두 c의 배수 */
+export const addv = (u, v) => (u + v) / (1 + u * v);
