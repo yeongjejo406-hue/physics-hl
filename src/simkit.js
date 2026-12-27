@@ -22,3 +22,10 @@ export const dot = (x, y, r = 6, c = 'dt') => `<circle class="${c}" cx="${x.toFi
 /** 지수를 위 첨자로 적은 수. 1.2×10⁻⁵ */
 export const sci = (v, n = 2) => { if (!v) return '0'; const [m, e] = v.toExponential(n).split('e'); return `${m.replace('-', '−')} × 10${String(+e).replace(/[-\d]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(c)])}`; };
 export const texSci = (v, n = 2) => { const [m, e] = v.toExponential(n).split('e'); return `${m}\\times10^{${+e}}`; };
+/** 좌표축. 화면 상자 [왼쪽, 위, 오른쪽, 아래]에 xr, yr 범위를 그린다. 눈금은 값 또는 [값, 글] */
+export function graph([l, t, r, b], xr, yr, xl = '', yl = '', xt = [], yt = []) {
+  const X = (v) => l + ((v - xr[0]) / (xr[1] - xr[0])) * (r - l), Y = (v) => b - ((v - yr[0]) / (yr[1] - yr[0])) * (b - t), o = yr[0] < 0 && yr[1] > 0 ? Y(0) : b, p = (v) => (Array.isArray(v) ? v : [v, String(v).replace('-', '−')]);
+  return { X, Y, s: seg(l, t - 4, l, b, 'axl') + seg(l, o, r, o, 'axl') + xt.map(p).map(([v, s]) => seg(X(v), t, X(v), b, 'fade0') + txt(X(v), b + 15, s)).join('') + yt.map(p).map(([v, s]) => seg(l, Y(v), r, Y(v), 'fade0') + txt(l - 6, Y(v) + 4, s, 'end')).join('') + (xl ? txt(r, b + (xt.length ? 32 : 17), xl, 'end') : '') + (yl ? txt(l + 7, t + 4, yl, 'start') : ''), c: (P, k = 'cv') => (P.length > 1 ? `<path class="${k}" d="M${P.map(([a, c]) => `${X(a).toFixed(1)} ${Y(c).toFixed(1)}`).join('L')}"/>` : '') };
+}
+/** 함수의 그래프 점들 */
+export const curve = (fn, a, b, n = 120) => Array.from({ length: n + 1 }, (_, i) => { const x = a + ((b - a) * i) / n; return [x, fn(x)]; });

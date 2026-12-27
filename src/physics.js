@@ -176,3 +176,8 @@ export function crossed(E, B, v, qm, L, H, n = 600) {
 }
 /** 벡터곱. 축은 x 오른쪽, y 위, z 종이에서 나오는 쪽 */
 export const cross3 = ([a, b, c], [d, e, f]) => [b * f - c * e, c * d - a * f, a * e - b * d];
+
+/** 폭 W인 자기장 영역(x = 0~W)을 지나는 길이 a의 정사각형 코일. x는 앞쪽 변의 위치. 겹친 길이와 그 변화율(앞쪽 변이 단위 거리를 갈 때) */
+export function passing(x, a, W) { const o = Math.max(0, Math.min(x, W) - Math.max(x - a, 0)); return { o, d: x <= 0 || x >= W + a ? 0 : (x < W ? 1 : 0) - (x > a ? 1 : 0) }; }
+/** 자기장에 수직인 위치에서 돌기 시작한 코일의 자속 쇄교와 기전력 */
+export const dynamo = (N, B, A, f, t) => { const w = 2 * Math.PI * f; return { l: N * B * A * Math.cos(w * t), e: N * B * A * w * Math.sin(w * t), e0: N * B * A * w }; };

@@ -111,7 +111,7 @@ function part(p, a, I) {
   const C = p.t === 'mcq' && choices(p), lb = partName(p), one = I.p.length === 1, ko = U.ko || a?.r, H = U.h[p.k] || 0, open = !!a?.r || a?.w;
   const head = `<h2>${one ? '답' : esc(lb)}${p.g ? '<em class="tag">그래프 읽기</em>' : ''}${ko ? `<small>${inl(C ? p.ko.replace(/ \(A: .+\)$/, '') : p.ko)}</small>` : ''}</h2>`;
   const nm = `v-${p.k}`, val = esc(a?.v ?? U['d' + p.k] ?? '');
-  const inp = p.t === 'mcq' ? `<div class="opts" role="radiogroup" aria-label="${esc(plain(p.ko))}">${[...p.o].map((o, i) => `<label><input type="radio" name="${nm}" value="${o}"${a?.v === o ? ' checked' : ''}${open ? ' disabled' : ''}><span>${o}${C ? ` ${inl(C[i])}` : ''}</span></label>`).join('')}</div>`
+  const inp = p.t === 'mcq' ? `<div class="opts" role="radiogroup" aria-label="${esc(plain(p.ko))}">${[...p.o].map((o, i) => `<label><input type="radio" name="${nm}" value="${o}"${a?.v === o ? ' checked' : ''}${open ? ' disabled' : ''}><span><em>${o}${C ? ` ${inl(C[i])}` : ''}</em></span></label>`).join('')}</div>`
     : p.t === 'num' ? `<label class="fld"><span class="vh">${esc(plain(p.ko))}</span><span class="box"><input name="${nm}" value="${val}" inputmode="text" autocomplete="off" autocapitalize="none"${open ? ' readonly' : ''}><em>${esc(p.u)}</em></span></label>`
       : `<label class="fld"><span class="vh">${esc(plain(p.ko))}</span><textarea name="${nm}" rows="3" placeholder="${p.t === 'sketch' ? '종이에 그린 뒤 축, 모양, 주요 값을 적는다' : '문장으로 적는다'}"${open ? ' readonly' : ''}>${val}</textarea></label>`;
   const hint = !open && p.h.length ? `${H ? `<ol class="hints">${p.h.slice(0, H).map((h) => `<li>${inl(h)}</li>`).join('')}</ol>` : ''}` : '';
