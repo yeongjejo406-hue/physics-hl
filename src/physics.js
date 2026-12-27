@@ -160,3 +160,10 @@ export function orbit(h) { const r = REA + h, v = Math.sqrt(GME / r); return { r
 export function rise(v) { const E = (v * v) / 2 - GME / REA; return E < 0 ? { E, h: -GME / E - REA } : { E, u: Math.sqrt(2 * E) }; }
 /** 거리 r에서 수평으로 쏜 물체의 원뿔 곡선 r(θ) = p / (1 + s cos θ). s > 0이면 쏜 곳이 가장 가까운 점 */
 export function conic(r, v) { const s = (r * v * v) / GME - 1, p = (r * v) ** 2 / GME; return { s, p, L: r * v, far: p / (1 - s), kind: s >= 1 ? 3 : Math.abs(s) < 0.004 ? 1 : s < 0 && p / (1 - s) < REA ? 0 : 2 }; }
+
+/** 점전하들의 전기장(N/C)과 전위(V). 전하는 [C, x, y], 길이는 m */
+export function eField(Q, x, y) { let ex = 0, ey = 0, v = 0; for (const [q, a, b] of Q) { const dx = x - a, dy = y - b, r = Math.hypot(dx, dy) || 1e-9; ex += (8.99e9 * q * dx) / r ** 3; ey += (8.99e9 * q * dy) / r ** 3; v += (8.99e9 * q) / r; } return { x: ex, y: ey, m: Math.hypot(ex, ey), v }; }
+/** 두 점전하(왼쪽 q1이 x = 0, 오른쪽 q2가 x = d)를 잇는 선에서 전기장이 0인 점. 없으면 null */
+export function zeroPoint(q1, q2, d) { const k = Math.sqrt(Math.abs(q2 / q1)); return q1 * q2 > 0 ? d / (1 + k) : k === 1 ? null : d / (1 - k); }
+/** 면에 수직인 긴 직선 도선들의 자기장. 도선은 [전류(나오는 방향이 양), x, y], 상대값 */
+export function wireB(W, x, y) { let bx = 0, by = 0; for (const [i, a, b] of W) { const dx = x - a, dy = y - b, r2 = dx * dx + dy * dy || 1e-9; bx += (-i * dy) / r2; by += (i * dx) / r2; } return { x: bx, y: by, m: Math.hypot(bx, by) }; }

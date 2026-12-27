@@ -49,9 +49,13 @@ def num(k, ko, u, v, book, n, ans, s, h=(), w=(), g=0, lo=None, hi=None, sign=1,
     return d
 
 
-def mcq(k, ko, a, s, h=(), why=(), v=None, opts="ABCD", g=0):
-    d = dict(k=k, ko=ko, t="mcq", a=a, o=opts, ans=a, s=[list(x) for x in s], h=list(h), chk="same")
+def mcq(k, ko, a, s, h=(), why=(), v=None, opts="ABCD", g=0, ot=None, l=None):
+    """ot: 원문에 보기가 없는 문항에 직접 단 보기의 글"""
+    if ot: opts = "ABCDEFGH"[:len(ot)]
+    d = dict(k=k, ko=ko, t="mcq", a=a, o=opts, ans=f"{a} ({ot[opts.index(a)]})" if ot else a, s=[list(x) for x in s], h=list(h), chk="same")
     if why: d["why"] = dict(why)
+    if ot: d["ot"] = list(ot)
+    if l: d["l"] = l
     if g: d["g"] = 1
     LOG.append((k, v, a, "same"))
     return d

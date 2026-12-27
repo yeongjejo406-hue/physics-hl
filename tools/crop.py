@@ -5,6 +5,7 @@
 좌표.json: { "<파일 이름>": [블록, ...] }  좌표는 196 dpi로 본 쪽 이미지의 픽셀이다.
 블록: {"p": PDF 쪽, "b": [왼, 위, 오, 아래], "m": [[가릴 상자], ...], "r": 1}
   m  다른 문제의 글자가 끼어들 때 흰색으로 덮는 상자
+  h  답을 알려 주는 옅은 칠(강조색 [r, g, b])을 배경색으로 지운다
   r  1이면 넓은 문단을 단어 단위로 다시 줄바꿈해 좁은 화면용으로 만든다
 """
 import json, os, subprocess, sys, tempfile
@@ -31,6 +32,9 @@ def cut(pdf, blk):
         a[t:b, l:r] = np.nan
     l, t, r, b = [int(v * K) for v in blk["b"]]
     s = a[t:b, l:r]
+    if blk.get("h"):
+        near = np.abs(s - np.array(blk["h"], np.float32)).max(axis=2) < 16
+        s[near] = np.nanmedian(s.reshape(-1, 3), axis=0)
     ok = ~np.isnan(s[..., 0])
     # 상자 배경색(살구색, 회색)을 흰색으로 편다
     px = s[ok]

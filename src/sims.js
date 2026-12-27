@@ -7,12 +7,13 @@ import { pick, rng, f, pad, arrow } from './simkit.js';
 import { A_SIMS } from './simsA.js';
 import { R_SIMS } from './simsR.js';
 import { D_SIMS } from './simsD.js';
+import { D2_SIMS } from './simsD2.js';
 
 const memo = new Map(), shoot = (...a) => { const k = a.join(); if (!memo.has(k)) { if (memo.size > 40) memo.clear(); memo.set(k, calc(...a)); } return memo.get(k); };
 const at = (P, t) => { let i = Math.min(P.length - 1, Math.max(0, Math.round((t / P[P.length - 1][0]) * (P.length - 1)))); return P[i]; };
 
 export const SIMS = {
-  ...A_SIMS, ...R_SIMS, ...D_SIMS,
+  ...A_SIMS, ...R_SIMS, ...D_SIMS, ...D2_SIMS,
   suvat: {
     t: '등가속도 운동', d: '처음 속도와 가속도만 보고 나중 속도, 변위, 방향이 바뀌는지를 예측한다.',
     p: { u: ['처음 속도 u', 'm s⁻¹', -10, 10, 1], a: ['가속도 a', 'm s⁻²', -4, 4, 0.5], T: ['시간 t', 's', 2, 8, 1] },
@@ -365,10 +366,11 @@ function vtPlot(q, z, W, show) {
 
 /** 시뮬레이션 하나를 box 안에 띄운다. 돌려주는 함수는 정리용이다. */
 export function mount(box, id) {
-  const D = SIMS[id]; let mode = '0', q = D.fresh(), shown = false, raf = 0, t = 0, playing = false; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const D = SIMS[id]; let mode = '0', q = D.fresh('0'), shown = false, raf = 0, t = 0, playing = false; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   box.innerHTML = `<p class="lead">${D.d}</p>${D.modes ? `<div class="seg" role="group" aria-label="조건">${D.modes.map(([k, n]) => `<button type="button" data-m="${k}">${n}</button>`).join('')}</div>` : ''}<div class="simset"></div><div class="stage"></div><form class="pred" novalidate></form><div class="simout" aria-live="polite"></div>`;
   const $ = (s) => box.querySelector(s), F = () => Math.min(720, Math.max(280, $('.stage').clientWidth || 320)), W = () => { const w = $('.stage').clientWidth || 320; return w >= 616 ? (w - 16) / 2 : Math.max(280, w); };
-  const set = () => { $('.simset').innerHTML = D.p ? Object.entries(D.p).map(([k, [n, u, a, b, s]]) => `<label class="rng"><span>${n}</span><output>${f(q[k], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}</output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${q[k]}"></label>`).join('') : ''; box.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode)); };
+  const ps = () => D.pm?.[mode] || D.p; // 조건마다 슬라이더가 다르면 pm에 적는다
+  const set = () => { const P = ps(); $('.simset').innerHTML = P ? Object.entries(P).map(([k, [n, u, a, b, s]]) => `<label class="rng"><span>${n}</span><output>${f(q[k], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}</output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${q[k]}"></label>`).join('') : ''; box.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode)); };
   const paint = () => { $('.stage').innerHTML = shown ? D.draw(q, t, W(), D.dur(q, mode), mode, F()) : D.before(q, W(), F(), mode); };
   const form = () => { const Q = D.ask(q, mode); $('.pred').innerHTML = `<h3>먼저 예측한다</h3>${Q.map((a, i) => (a.o ? `<fieldset><legend>${a.l}</legend><div class="opts">${a.o.map((o) => `<label><input type="radio" name="p${i}" value="${o}"><span>${o}</span></label>`).join('')}</div></fieldset>` : `<label class="fld"><span>${a.l}</span><span class="box"><input name="p${i}" inputmode="text" autocomplete="off"><em>${a.u}</em></span></label>`)).join('')}<div class="row"><button class="btn pri">예측 확인</button><button type="button" class="btn" data-x="stuck">막힘</button><button type="button" class="btn" data-x="new">새 값</button></div><p class="msg" role="status"></p>`; $('.simout').innerHTML = ''; };
   const reset = (nq) => { cancelAnimationFrame(raf); if (nq) q = nq; shown = false; t = 0; playing = false; set(); form(); paint(); };
@@ -380,7 +382,7 @@ export function mount(box, id) {
   };
   box.onsubmit = (e) => { e.preventDefault(); const fd = new FormData(e.target), Q = D.ask(q, mode), a = Q.map((x, i) => { const v = fd.get('p' + i); return x.o ? v : v?.trim() ? parseNum(v) : null; }); if (a.some((v) => v === null || v === undefined)) { box.querySelector('.msg').textContent = '모든 칸에 예측을 적거나 막힘을 누른다.'; return; } reveal(a); };
   box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { mode = b.dataset.m; reset(D.byMode ? D.fresh(mode) : undefined); } else if (b.dataset.x === 'new') { reset(D.fresh(mode)); } else if (b.dataset.x === 'stuck') reveal(null); else if (b.dataset.x === 'play') play(); };
-  box.oninput = (e) => { const k = e.target.dataset?.k; if (!k) return; q = { ...q, [k]: +e.target.value }; const [, u, , , s] = D.p[k]; e.target.closest('.rng').querySelector('output').textContent = `${f(q[k], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}`; if (shown) { cancelAnimationFrame(raf); shown = false; form(); } t = 0; paint(); };
+  box.oninput = (e) => { const k = e.target.dataset?.k; if (!k) return; q = { ...q, [k]: +e.target.value }; const [, u, , , s] = ps()[k]; e.target.closest('.rng').querySelector('output').textContent = `${f(q[k], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}`; if (shown) { cancelAnimationFrame(raf); shown = false; form(); } t = 0; paint(); };
   const ro = new ResizeObserver(() => { if (!playing) paint(); }); ro.observe(box); reset();
   return () => { cancelAnimationFrame(raf); ro.disconnect(); box.onsubmit = box.onclick = box.oninput = null; };
 }

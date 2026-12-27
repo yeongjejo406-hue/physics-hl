@@ -24,6 +24,7 @@ A, B, C 단원의 모든 소단원과 아래 표에 있는 D, E 소단원이 끝
 | C.4 | 완성 | 9 | 9 | 자료 기반 문항 2 포함 20문항, 소문항 57개. 조건이 모자란 문항 1개(PQ3b), 교과서 오류 8곳 확인 |
 | C.5 | 완성 | 9 | 10 | 자료 기반 문항 1 포함 20문항, 소문항 43개. 불일치 없음 |
 | D.1 | 완성 | 20 | 17 | 자료 기반 문항 1 포함 38문항, 소문항 69개. 정답집 오류 1곳(PQ2b의 지수), 교과서 오류 5곳 |
+| D.2 | 완성 | 17 | 17 | 자료 기반 문항 1 포함 35문항, 소문항 73개. 정답 불일치 없음, 교과서 오류 5곳 |
 
 A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖에 자료 기반 문항과 단원 끝 문항(교과서 194~195쪽)이 있다. 단원 끝 문항은 아직 넣지 않았다. 다음 회차에서 따로 묶는다.
 
@@ -36,7 +37,7 @@ A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖�
 | `src/app.js` | 화면과 이동(`#/`, `#/t/A.1/note`, `#/p/A.1/we3`, `#/review`, `#/formulas`, `#/settings`) |
 | `src/store.js` | 로그인, 자료 내려받기, 기기 저장(IndexedDB `physics-hl`), 기록 동기화 |
 | `src/grade.js` | 숫자 읽기, 채점, 복습 간격, 기록 합치기 |
-| `src/sims.js`, `src/simsA.js`, `src/simsR.js`, `src/simsD.js`, `src/simkit.js`, `src/physics.js` | 예측 모드 시뮬레이션(A.2~A.4는 `simsA.js`, A.5는 `simsR.js`, D는 `simsD.js`), 함께 쓰는 그리기 도구, 계산 |
+| `src/sims.js`, `src/simsA.js`, `src/simsR.js`, `src/simsD.js`, `src/simsD2.js`, `src/simkit.js`, `src/physics.js` | 예측 모드 시뮬레이션(A.2~A.4는 `simsA.js`, A.5는 `simsR.js`, D.1은 `simsD.js`, D.2는 `simsD2.js`), 함께 쓰는 그리기 도구, 계산 |
 | `src/text.js`, `src/plot.js` | 본문·수식, SVG 그래프와 자유 물체도(`fbd`, 작성 도우미의 `fig`), 샌키 도표(`sankey`, `flow`), 힘의 위치를 나타낸 그림(`drawing`, `body`), 원그래프(`pie`, `ring`), 시공간 도표(`mink`, `st`) |
 | `src/topics.js` | 24개 소단원 이름 |
 | `build.mjs` | 묶기, 글꼴, 아이콘, 서비스 워커, CSP 해시 |
