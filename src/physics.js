@@ -66,3 +66,6 @@ export function cell(e, r, R) { const I = e / (R + r); return { I, V: I * R, P: 
 /** 단순조화운동. x = x0 sin(wt + ph) */
 export const shm = (x0, w, t, ph = 0) => ({ x: x0 * Math.sin(w * t + ph), v: w * x0 * Math.cos(w * t + ph), a: -w * w * x0 * Math.sin(w * t + ph) });
 export const shmE = (m, w, x0, x) => { const T = 0.5 * m * w * w * x0 * x0, p = 0.5 * m * w * w * x * x; return { T, p, k: T - p }; };
+
+/** 오른쪽으로 나아가는 파동의 변위. x와 파장은 같은 단위, z = t/T, ph는 처음 위상 */
+export const wave = (A, L, x, z, ph = 0) => A * Math.sin((2 * Math.PI * x) / L - 2 * Math.PI * z + ph);

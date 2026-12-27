@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE, wave } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -167,7 +167,21 @@ export const SIMS = {
     before: (q, W) => shmePlot(q, 0, W, false), dur: () => 5, draw: (q, t, W, T) => shmePlot(q, t / T, W, true),
     see: '왼쪽: 변위에 대한 에너지. 붉은 선이 운동 에너지, 파란 점선이 퍼텐셜 에너지다. 두 선은 진폭의 0.71배에서 만난다. 오른쪽: 진동 한 번 동안 두 에너지는 두 번씩 최대가 된다.',
   },
+  wave: {
+    t: '나아가는 파동', d: '파동이 왼쪽에서 오른쪽으로 나아간다. 속력, 두 입자의 위상차, 처음에 P가 움직이는 방향을 예측한다. Q는 P보다 오른쪽에 있다.',
+    p: { L: ['파장', 'cm', 10, 40, 2], f: ['진동수', 'Hz', 1, 20, 1], A: ['진폭', 'mm', 2, 10, 1], d: ['P와 Q 사이의 거리', 'cm', 2, 30, 1] }, modes: [['0', '횡파'], ['1', '종파']],
+    fresh: () => { const L = pick([12, 16, 20, 24, 32]); return { L, f: rng(2, 15), A: rng(3, 9), d: pick([L / 4, L / 2, (3 * L) / 4]), ph: pick([0, Math.PI, 0.8, -0.8, 2.3, -2.3]) }; },
+    ask: (q, m) => { const r = q.d / q.L, w = r - Math.floor(r), up = Math.cos(q.ph) < 0, D = m === '0' ? ['위', '아래'] : ['오른쪽', '왼쪽']; return [{ l: '파동의 속력', u: 'm s⁻¹', v: (q.f * q.L) / 100, tol: (q.f * q.L) / 100 * 0.03, s: `$v=f\\lambda=${q.f}\\times${f(q.L / 100, 2)}$` }, { l: 'P와 Q의 위상차 (0~360°)', u: '°', v: w * 360, tol: 5, s: `$\\Delta\\phi=360°\\times\\dfrac{${f(q.d, 0)}}{${q.L}}$. Q가 이만큼 늦다.` }, { l: '처음에 P가 움직이는 방향', o: D, v: up ? D[0] : D[1], s: `P는 바로 왼쪽 점의 지금 변위를 곧 갖는다. 왼쪽 점의 변위가 더 ${up ? '크므로' : '작으므로'} P의 변위는 ${up ? '커진다' : '작아진다'}.` }]; },
+    before: (q, W, F, m) => wavePlot(q, 0, W, F, false, m), dur: () => 6, draw: (q, t, W, T, m, F) => wavePlot(q, (2 * t) / T, W, F, true, m),
+    see: (m) => (m === '0' ? '파동의 모양은 오른쪽으로 가지만 P와 Q는 제자리에서 위아래로만 움직인다. 오른쪽 그래프에서 Q(파란 점선)는 P의 움직임을 늦게 되풀이한다.' : '입자는 제자리에서 좌우로 움직인다. 변위가 0인 곳 가운데 선이 모인 곳이 밀, 성긴 곳이 소의 중심이다. 그래프의 세로축은 오른쪽으로 옮겨진 거리다.'),
+  },
 };
+function wavePlot(q, z, w, full, show, m) {
+  const a = -q.L * 0.6, X = [a, Math.max(q.d + q.L * 0.4, a + q.L * 2)], y = (x) => wave(q.A, q.L, x, z, q.ph), g = Array.from({ length: 161 }, (_, i) => X[0] + ((X[1] - X[0]) * i) / 160), pq = [['P', 0, 'dt'], ['Q', q.d, 'pt']];
+  const med = (() => { const n = full < 500 ? 40 : 60, W0 = full, S = (W0 - 40) / (X[1] - X[0]), px = (x) => 20 + (x - X[0]) * S, h = (q.L * S) / 9 / q.A; if (m === '0') return ''; return `<svg class="plot" viewBox="0 0 ${W0} 70" role="img" aria-label="종파가 지나는 매질">${Array.from({ length: n + 1 }, (_, i) => X[0] + ((X[1] - X[0]) * i) / n).map((x) => `<path class="axl" d="M${px(x) + y(x) * h} 12V52"/>`).join('')}${pq.map(([t, x]) => `<circle class="${t === 'P' ? 'dt' : 'pt'}" cx="${px(x) + y(x) * h}" cy="32" r="6"/><text class="tx" x="${px(x)}" y="67" text-anchor="middle">${t}</text>`).join('')}</svg>`; })();
+  const T = 1000 / q.f, now = Array.from({ length: 121 }, (_, i) => (i / 120) * 2).filter((k) => k <= z + 1e-9), at = (x, k) => wave(q.A, q.L, x, k, q.ph), R = [-q.A * 1.25, q.A * 1.25];
+  return med + `<div class="two">${frame({ xr: X.map((v) => v), yr: R, xl: 'P에서 잰 거리 / cm', yl: '변위 / mm', w, h: 260 }, (x, Y) => `<path class="cv" d="${path(g.map((v) => [v, y(v)]), x, Y)}"/>` + pq.map(([t, v, c]) => `<circle class="${c}" cx="${x(v)}" cy="${Y(y(v))}" r="5.5"/><text class="tx" x="${x(v) + 9}" y="${Y(y(v)) - 7}">${t}</text>`).join(''))}${frame({ xr: [0, 2 * T], yr: R, xl: '시간 / ms', yl: '변위 / mm', w, h: 260 }, (x, Y) => (show && now.length > 1 ? `<path class="cv" d="${path(now.map((k) => [k * T, at(0, k)]), x, Y)}"/><path class="c2" d="${path(now.map((k) => [k * T, at(q.d, k)]), x, Y)}"/>` : ''))}</div>`;
+}
 function shmW(q, m) { return m === '0' ? Math.sqrt(q.k / q.m) : Math.sqrt(9.8 / q.l); }
 function shmPlot(q, t, w, show, m) {
   const o = shmW(q, m), T = (2 * Math.PI) / o, end = Math.min(9, Math.max(3, 2 * T)), g = Array.from({ length: 241 }, (_, i) => (i / 240) * end), now = g.filter((z) => z <= t).concat(show ? t : []), s = show ? shm(1, o, t).x : 0;
