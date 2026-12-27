@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot } from '../src/physics.js';
+import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot, pair, cell } from '../src/physics.js';
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
 test('등가속도 운동: v² = u² + 2as', () => { for (const [u, a, t] of [[5, -2, 4], [-8, 1.5, 6], [0, 3, 2]]) { const r = suvat(u, a, t); near(r.v ** 2, u * u + 2 * a * r.s, 1e-9); } assert.equal(suvat(5, -2, 2).turn, null); near(suvat(5, -2, 4).turn, 2.5, 1e-12); assert.equal(suvat(5, 0, 4).turn, null); });
@@ -17,3 +17,5 @@ test('맥스웰 분포: 넓이 1, 제곱 평균이 rms²', () => { let a = 0, b 
 
 test('네 과정: 제1법칙과 상태 방정식, 일은 넓이와 같다', () => { for (const m of ['0', '1', '2', '3']) { const r = proc(0.5, 0.01, 300, 2, m); near(r.Q, r.U + r.W, 1e-9); near(r.P2 * r.V2, 0.5 * RG * r.T2, 1e-9); if (m === '3') continue; let a = 0; const N = 20000, h = 0.01 / N; for (let i = 0; i < N; i++) { const v = 0.01 + (i + 0.5) * h; a += h * r.P * (m === '2' ? 1 : (0.01 / v) ** (m === '0' ? 1 : 5 / 3)); } near(a, r.W, 1e-3); } });
 test('카르노 순환이 닫히고 넓이가 효율과 맞는다', () => { const [A, B, C, D] = carnot(600, 300, 2), nR = 1 / 600; for (const p of [A, B, C, D]) near(p[0] * p[1], nR * p[2], 1e-12); near(B[1] * B[0] ** (5 / 3), C[1] * C[0] ** (5 / 3), 1e-12); near(D[1] * D[0] ** (5 / 3), A[1] * A[0] ** (5 / 3), 1e-12); const Qh = nR * 600 * Math.log(2), Qc = nR * 300 * Math.log(C[0] / D[0]); near(1 - Qc / Qh, 0.5, 1e-12); });
+test('저항 둘의 회로: 전하와 에너지 보존', () => { for (const m of ['0', '1']) { const r = pair(12, 4, 6, m); near(r.p1 + r.p2, 12 * r.I, 1e-9); if (m === '0') near(r.v1 + r.v2, 12, 1e-9); else near(r.i1 + r.i2, r.I, 1e-9); } });
+test('전지: 외부 일률은 R = r에서 최대, 효율 50%', () => { const p = cell(9, 3, 3); for (const R of [2.9, 3.1, 1, 9]) assert.ok(cell(9, 3, R).P < p.P); near(p.eff, 0.5, 1e-12); near(cell(9, 3, 6).P, 6, 1e-12); });

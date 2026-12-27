@@ -57,3 +57,8 @@ export function process(n, V, T, x, m) {
 }
 /** 카르노 순환의 꼭짓점 [부피, 압력, 온도] (A의 부피와 압력이 1). 등온 팽창 비 r */
 export function carnot(Th, Tc, r = 2) { const k = (Th / Tc) ** 1.5, c = Tc / Th; return [[1, 1, Th], [r, 1 / r, Th], [r * k, c / (r * k), Tc], [k, c / k, Tc]]; }
+
+/** 저항 둘을 이은 회로. m: '0' 직렬, '1' 병렬 */
+export function pair(V, a, b, m) { const R = m === '0' ? a + b : (a * b) / (a + b), I = V / R, i1 = m === '0' ? I : V / a, i2 = m === '0' ? I : V / b; return { R, I, i1, i2, v1: i1 * a, v2: i2 * b, p1: i1 * i1 * a, p2: i2 * i2 * b }; }
+/** 내부 저항 r인 전지에 외부 저항 R */
+export function cell(e, r, R) { const I = e / (R + r); return { I, V: I * R, P: I * I * R, eff: R / (R + r) }; }

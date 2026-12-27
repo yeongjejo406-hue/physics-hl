@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -130,7 +130,44 @@ export const SIMS = {
     before: (q, W, F, m) => carnotPlot(q, 0, F, false, m), dur: () => 6, draw: (q, t, W, T, m, F) => carnotPlot(q, t / T, F, true, m),
     see: '붉은 선은 뜨거운 쪽 등온 과정, 파란 선은 차가운 쪽 등온 과정이다. 열은 이 두 구간에서만 드나든다. 회색 선은 단열 과정이다. 온도 차가 클수록 고리의 넓이가 커진다.',
   },
+  circ: {
+    t: '직렬과 병렬', d: '저항 둘과 이상적인 전지로 된 회로다. 전체 저항, 전류, 전위차, 일률을 예측한다. 점의 빠르기는 그 도선의 전류에 비례한다.',
+    p: { V: ['전지', 'V', 2, 12, 1], a: ['저항 A', 'Ω', 1, 20, 1], b: ['저항 B', 'Ω', 1, 20, 1] }, modes: [['0', '직렬'], ['1', '병렬']],
+    fresh: () => { let q; do q = { V: rng(3, 12), a: rng(2, 20), b: rng(2, 20) }; while (q.a === q.b); return q; },
+    ask: (q, m) => {
+      const r = pair(q.V, q.a, q.b, m), S = m === '0', A = r.p1 > r.p2 ? 'A' : r.p1 < r.p2 ? 'B' : '같다';
+      return [{ l: '전체 저항', u: 'Ω', v: r.R, tol: 0.1, s: S ? `$R=${q.a}+${q.b}$` : `$R=\\dfrac{${q.a}\\times${q.b}}{${q.a}+${q.b}}$` }, { l: '전지의 전류', u: 'A', v: r.I, tol: Math.max(0.02, r.I * 0.03), s: `$I=\\dfrac{${q.V}}{${f(r.R, 2)}}$` },
+        S ? { l: 'A 양단의 전위차', u: 'V', v: r.v1, tol: Math.max(0.05, r.v1 * 0.03), s: `$V_A=${q.V}\\times\\dfrac{${q.a}}{${q.a + q.b}}$` } : { l: 'A의 전류', u: 'A', v: r.i1, tol: Math.max(0.02, r.i1 * 0.03), s: `$I_A=\\dfrac{${q.V}}{${q.a}}$` },
+        { l: '일률이 더 큰 저항', o: ['A', 'B', '같다'], v: A, s: S ? '전류가 같으므로 $P=I^2R$에서 저항이 큰 쪽이다.' : '전위차가 같으므로 $P=V^2/R$에서 저항이 작은 쪽이다.' }];
+    },
+    before: (q, W, F, m) => circPlot(q, 0, false, m), dur: () => 6, draw: (q, t, W, T, m) => circPlot(q, t, true, m),
+    see: (m) => (m === '0' ? '모든 곳에서 점의 빠르기가 같다. 전류가 같고 전위차가 저항의 비로 나뉜다.' : '갈림길에서 점이 나뉜다. 저항이 작은 쪽의 점이 더 빠르다. 두 저항의 전위차는 전지의 전압과 같다.'),
+  },
+  cell: {
+    t: '내부 저항이 있는 전지', d: '기전력과 내부 저항이 정해진 전지에 외부 저항 R을 연결한다. 전류, 단자 전위차, 외부로 전달되는 일률을 예측한다.',
+    p: { e: ['기전력', 'V', 1.5, 12, 0.5], r: ['내부 저항', 'Ω', 0.5, 6, 0.5], R: ['외부 저항 R', 'Ω', 0.5, 20, 0.5] },
+    fresh: () => { let q; do q = { e: rng(3, 12, 0.5), r: rng(0.5, 5, 0.5), R: rng(1, 15, 0.5) }; while (q.r === q.R); return q; },
+    ask: (q) => { const c = cell(q.e, q.r, q.R); return [{ l: '전류', u: 'A', v: c.I, tol: Math.max(0.02, c.I * 0.03), s: `$I=\\dfrac{${f(q.e)}}{${f(q.R)}+${f(q.r)}}$` }, { l: '단자 전위차', u: 'V', v: c.V, tol: Math.max(0.05, c.V * 0.03), s: `$V=\\varepsilon-Ir=${f(q.e)}-${f(c.I, 2)}\\times${f(q.r)}$` }, { l: '외부 일률', u: 'W', v: c.P, tol: Math.max(0.05, c.P * 0.04), s: `$P=I^2R=${f(c.I, 2)}^2\\times${f(q.R)}$` }, { l: 'R을 지금보다 조금 키우면 외부 일률은?', o: ['커진다', '작아진다'], v: q.R < q.r ? '커진다' : '작아진다', s: `외부 일률은 $R=r=${f(q.r)}\\,\\Omega$일 때 최대다. 지금 $R=${f(q.R)}\\,\\Omega$이다.` }]; },
+    before: (q, W) => cellPlot(q, 0, W, false), dur: () => 4, draw: (q, t, W, T) => cellPlot(q, t / T, W, true),
+    see: '왼쪽: 세로축 절편이 기전력, 기울기가 −r이다. 오른쪽: 외부 저항이 0부터 커질 때 외부 일률은 R = r(점선)에서 최대가 된다.',
+  },
 };
+/** 꺾은선 P 위에서 처음부터 거리 s인 점 */
+function along(P, s) { for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s <= d) return [a[0] + ((b[0] - a[0]) * s) / d, a[1] + ((b[1] - a[1]) * s) / d]; s -= d; } return P.at(-1); }
+const plen = (P) => P.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0);
+function circPlot(q, t, show, m) {
+  const r = pair(q.V, q.a, q.b, m), line = (P) => `<path class="axl" d="${path(P, (x) => x, (y) => y)}"/>`, big = Math.max(r.i1, r.i2, r.I), sp = (i) => (i / big) * 70, res = (x, y, n, v, i, u) => `<rect class="res" x="${x - 42}" y="${y - 14}" width="84" height="28"/><text class="tx" x="${x}" y="${y + 5}" text-anchor="middle">${n} ${v} Ω</text>${show ? `<text class="tx" x="${x}" y="${y - 22}" text-anchor="middle">${f(i, 2)} A, ${f(u, 2)} V</text>` : ''}`;
+  const dots = (P, i, gap) => { if (!show) return ''; const L = plen(P), n = Math.max(1, Math.round(L / gap)), g = L / n, o = (sp(i) * t) % g; return Array.from({ length: n }, (_, k) => along(P, o + k * g)).map(([x, y]) => `<circle class="chg" cx="${x}" cy="${y}" r="4.5"/>`).join(''); };
+  const bat = `<path class="bg" d="M60 118H60V142"/><path class="axl" d="M40 122H80M50 138H70"/><text class="tx" x="26" y="112">+</text><text class="tx" x="88" y="135">${q.V} V</text>`;
+  let w, dt, rs;
+  if (m === '0') { const P = [[60, 122], [60, 50], [440, 50], [440, 220], [60, 220], [60, 138]]; w = line(P); dt = dots(P, r.I, 42); rs = res(180, 50, 'A', q.a, r.i1, r.v1) + res(330, 50, 'B', q.b, r.i2, r.v2); }
+  else { const top = [[60, 122], [60, 30], [160, 30]], A = [[160, 30], [160, 62], [400, 62], [400, 220]], B = [[160, 62], [160, 142], [400, 142]], bot = [[400, 220], [60, 220], [60, 138]]; w = line(top) + line(A) + line(B) + line(bot) + '<circle class="dt" cx="160" cy="62" r="4"/><circle class="dt" cx="400" cy="142" r="4"/>'; dt = dots(top, r.I, 30) + dots([[160, 62], [400, 62], [400, 142]], r.i1, 40) + dots(B, r.i2, 40) + dots([[400, 142], [400, 220], [60, 220], [60, 138]], r.I, 30); rs = res(280, 62, 'A', q.a, r.i1, r.v1) + res(280, 142, 'B', q.b, r.i2, r.v2); }
+  return `<svg class="plot cir" viewBox="0 0 500 250" role="img" aria-label="${m === '0' ? '직렬' : '병렬'} 회로">${w}${bat}${dt}${rs}</svg>`;
+}
+function cellPlot(q, k, w, show) {
+  const c = cell(q.e, q.r, q.R), Im = q.e / q.r, Rm = Math.max(q.r * 4, q.R * 1.3), Pm = (q.e * q.e) / (4 * q.r), n = 80, g = Array.from({ length: n + 1 }, (_, i) => (i / n) * Rm), z = q.R * k, d = cell(q.e, q.r, z || 1e-6), i0 = c.I * k;
+  return `<div class="two">${frame({ xr: [0, Im * 1.05], yr: [0, q.e * 1.15], xl: '전류 / A', yl: '단자 전위차 / V', w, h: 270 }, (x, y) => (show ? `<path class="cv" d="${path([[0, q.e], [Im, 0]], x, y)}"/>` : '') + `<circle class="dt" cx="${x(show ? i0 : 0)}" cy="${y(show ? q.e - i0 * q.r : q.e)}" r="5"/>`)}${frame({ xr: [0, Rm], yr: [0, Pm * 1.15], xl: '외부 저항 / Ω', yl: '외부 일률 / W', w, h: 270 }, (x, y) => (show ? `<path class="gh" d="${path([[q.r, 0], [q.r, Pm]], x, y)}"/><path class="cv" d="${path(g.map((R) => [R, cell(q.e, q.r, R).P]), x, y)}"/><circle class="dt" cx="${x(z)}" cy="${y(d.P)}" r="5"/>` : ''))}</div>`;
+}
 function procPlot(q, k, w, show, m) {
   const V = q.V, r = process(q.n, V / 1000, q.T, q.x, m), P1 = r.P / 1000, P = (v, T) => (q.n * 8.31 * T) / v, Vm = Math.max(V, show ? r.V2 * 1000 : V * 1.6) * 1.25, Pm = Math.max(P1, show ? r.P2 / 1000 : P1 * 1.4) * 1.25, pt = (y) => (m === '3' ? [V, P1 * y] : [V * y, P1 * (m === '0' ? 1 / y : m === '1' ? y ** (-5 / 3) : 1)]);
   const iso = (T) => Array.from({ length: 80 }, (_, i) => Vm * (0.05 + (0.95 * i) / 79)).map((v) => [v, P(v, T)]).filter((p) => p[1] <= Pm), way = Array.from({ length: 41 }, (_, i) => pt(1 + ((q.x - 1) * k * i) / 40)), e = way.at(-1);
