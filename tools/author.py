@@ -1,0 +1,82 @@
+"""소단원 자료를 쓰는 도구. 자료 파일은 저장소 밖에 둔다.
+
+값은 전부 파이썬 식으로 계산하고, 교과서 정답의 유효숫자로 반올림해 같은지 확인한다.
+"""
+import json, math
+
+
+def sf(x, n):
+    return 0.0 if x == 0 else round(x, n - 1 - math.floor(math.log10(abs(x))))
+
+
+def ulp(x, n):
+    return 10.0 ** (math.floor(math.log10(abs(x))) - n + 1)
+
+
+LOG = []
+
+
+def num(k, ko, u, v, book, n, ans, s, h=(), w=(), g=0, lo=None, hi=None, sign=1, l=None, tol=0.02, src="book"):
+    """k 소문항, ko 묻는 양, u 단위, v 계산값, book 교과서 값, n 교과서 값의 유효숫자
+    g=1 그래프를 읽는 문항, lo·hi 허용 범위, sign=0 부호 무시, w 자주 나오는 틀린 값과 설명"""
+    d = dict(k=k, ko=ko, t="num", u=u, v=v, ans=ans, s=[list(x) for x in s], h=list(h))
+    if l: d["l"] = l
+    if g: d["g"] = 1
+    if not sign: d["any"] = 1
+    if lo is None:
+        c = [v * (1 - tol), v * (1 + tol)]
+        if book is not None:
+            c += [book - ulp(book, n) / 2, book + ulp(book, n) / 2]
+        lo, hi = min(c), max(c)
+    d["lo"], d["hi"] = lo, hi
+    if w: d["w"] = [list(x) for x in w]
+    if book is None:
+        d["chk"] = "none"
+    else:
+        a, b = (abs(v), abs(book)) if not sign else (v, book)
+        same = abs(sf(a, n) - b) < 1e-9 * max(1, abs(b))
+        d["chk"] = "same" if same else ("range" if lo <= v <= hi and g else "diff")
+    d["bk"] = book
+    LOG.append((k, v, book, d["chk"]))
+    return d
+
+
+def mcq(k, ko, a, s, h=(), why=(), v=None, opts="ABCD", g=0):
+    d = dict(k=k, ko=ko, t="mcq", a=a, o=opts, ans=a, s=[list(x) for x in s], h=list(h), chk="same")
+    if why: d["why"] = dict(why)
+    if g: d["g"] = 1
+    LOG.append((k, v, a, "same"))
+    return d
+
+
+def text(k, ko, ans, key, s=(), h=(), g=0, book=1):
+    d = dict(k=k, ko=ko, t="text", ans=ans, key=list(key), s=[list(x) for x in s], h=list(h), chk="text" if book else "none")
+    if g: d["g"] = 1
+    return d
+
+
+def sketch(k, ko, plots, key, s=(), h=(), book=1):
+    return dict(k=k, ko=ko, t="sketch", plots=plots, key=list(key), s=[list(x) for x in s], h=list(h), chk="text" if book else "none")
+
+
+def plot(xl, yl, xr, yr, curves, note="", ticks=None):
+    d = dict(xl=xl, yl=yl, xr=xr, yr=yr, c=[[[round(a, 4), round(b, 4)] for a, b in c] for c in curves], note=note)
+    if ticks: d["tk"] = ticks
+    return d
+
+
+def dump(topic, meta, path):
+    """이미지 크기를 붙여 저장하고 검산 결과를 찍는다."""
+    for it in topic["items"]:
+        it["img"] = {}
+        for key, name in (("w", it["id"]), ("n", it["id"] + "n"), ("s", it["id"] + "s")):
+            if name in meta:
+                it["img"][key] = meta[name][:2]
+    json.dump(topic, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
+    bad = [(it["id"], p["k"], p["v"], p["bk"]) for it in topic["items"] for p in it["p"] if p.get("chk") == "diff"]
+    c = {}
+    for it in topic["items"]:
+        for p in it["p"]:
+            c[p["chk"]] = c.get(p["chk"], 0) + 1
+    print("문항", len(topic["items"]), "소문항", sum(len(i["p"]) for i in topic["items"]), c)
+    print("불일치", bad)
