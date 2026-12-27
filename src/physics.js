@@ -96,3 +96,8 @@ export function damped(z, a) {
   if (z < 1) { const k = Math.sqrt(1 - z * z); return Math.exp(-z * a) * (Math.cos(k * a) + (z / k) * Math.sin(k * a)); }
   const k = Math.sqrt(z * z - 1), p = -z + k, q = -z - k; return (p * Math.exp(q * a) - q * Math.exp(p * a)) / (p - q);
 }
+
+/** 도플러 효과. u는 가까워지면 양수, who '0' 파원이 움직임, '1' 관측자가 움직임. lam은 매질 속 파장 */
+export function doppler(f, v, u, who) {
+  return who === '0' ? { f: (f * v) / (v - u), lam: (v - u) / f } : { f: (f * (v + u)) / v, lam: v / f };
+}

@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE, wave, snell, slits, orders, harmonic, forced, damped } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE, wave, snell, slits, orders, harmonic, forced, damped, doppler } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -231,7 +231,37 @@ export const SIMS = {
     before: (q, W, F, m) => resPlot(q, 0, m === '1' ? F : W, m, false), dur: () => 6, draw: (q, t, W, T, m, F) => resPlot(q, t / T, m === '1' ? F : W, m, true),
     see: (m) => (m === '1' ? '빨간 선이 지금의 감쇠, 파란 점선이 임계 감쇠다. 가벼운 감쇠의 회색 점선은 진폭이 줄어드는 모양이다.' : '왼쪽은 정상 상태의 움직임이다. 파란 점선이 구동력, 빨간 선이 진동자다. 오른쪽 공명 곡선에서 검은 점이 지금의 상태이고, 회색 점선은 감쇠가 두 배일 때다. 감쇠가 크면 봉우리가 낮아지고 왼쪽으로 옮겨진다.'),
   },
+  dop: {
+    t: '파면으로 보는 도플러 효과', d: '소리의 파면을 위에서 내려다본 모습이다. 관측자가 듣는 진동수와 매질 속 파장을 예측한다. 속력이 양수면 가까워지고 음수면 멀어진다.',
+    p: { f: ['파원의 진동수', 'Hz', 200, 1200, 20], u: ['움직이는 속력', 'm s⁻¹', -150, 150, 5], v: ['소리의 속력', 'm s⁻¹', 300, 360, 5] }, modes: [['0', '파원이 움직임'], ['1', '관측자가 움직임']],
+    fresh: () => ({ f: rng(300, 1000, 50), u: pick([-1, 1]) * rng(40, 130, 10), v: 340 }),
+    ask(q, m) {
+      const r = doppler(q.f, q.v, q.u, m), O = ['짧아진다', '길어진다', '그대로다'], a = Math.abs(q.u), sg = q.u >= 0;
+      return [{ l: '관측자가 듣는 진동수', u: 'Hz', v: r.f, tol: r.f * 0.01, s: m === '0' ? `$f'=f\\dfrac{v}{v${sg ? '-' : '+'}u_s}=${q.f}\\times\\dfrac{${q.v}}{${q.v}${sg ? '-' : '+'}${a}}$` : `$f'=f\\dfrac{v${sg ? '+' : '-'}u_o}{v}=${q.f}\\times\\dfrac{${q.v}${sg ? '+' : '-'}${a}}{${q.v}}$` }, { l: '관측자 쪽 매질 속의 파장은', o: O, v: m === '1' || !q.u ? O[2] : q.u > 0 ? O[0] : O[1], s: m === '1' ? `파원이 정지해 있으므로 파면의 간격은 $${f(r.lam, 3)}$ m 그대로다. 관측자가 파면을 만나는 속력이 바뀐다.` : `파원이 정지해 있으면 $${f(q.v / q.f, 3)}$ m, 지금은 $${f(r.lam, 3)}$ m다.` }];
+    },
+    before: (q, W, F, m) => dopPlot(q, null, F, m), dur: () => 7, draw: (q, t, W, T, m, F) => dopPlot(q, (8 * t) / T, F, m),
+    see: (m) => (m === '0' ? '파원이 나아가는 쪽의 파면이 촘촘해진다. 아래의 막대는 관측자가 파면을 받은 때이고, 아래쪽 눈금은 파원이 파면을 내는 간격이다.' : '파면은 고르게 퍼진다. 관측자가 마주 가면 파면을 더 자주 만난다. 아래의 막대는 관측자가 파면을 받은 때이고, 아래쪽 눈금은 파원이 파면을 내는 간격이다.'),
+  },
+  red: {
+    t: '스펙트럼선의 편이', d: '정지한 광원에서 나오는 선의 파장과 상대 속력을 보고 관측되는 파장을 예측한다. 속력이 양수면 멀어지고 음수면 가까워진다.',
+    p: { L: ['정지한 광원의 파장', 'nm', 420, 640, 5], b: ['상대 속력', '% (빛의 속력의)', -8, 8, 0.5] },
+    fresh: () => ({ L: rng(440, 620, 5), b: pick([-1, 1]) * rng(1, 7, 0.5) }),
+    ask: (q) => [{ l: '파장 변화의 크기', u: 'nm', v: Math.abs(q.L * q.b) / 100, tol: 0.3, s: `$\\Delta\\lambda\\approx\\lambda\\dfrac vc=${q.L}\\times${f(Math.abs(q.b) / 100, 3)}$` }, { l: '관측되는 파장', u: 'nm', v: q.L * (1 + q.b / 100), tol: 1, s: `${q.b >= 0 ? '멀어지므로 더한다' : '가까워지므로 뺀다'}. $${q.L}${q.b >= 0 ? '+' : '-'}${f(Math.abs(q.L * q.b) / 100)}$` }, { l: '편이의 종류', o: ['적색 편이', '청색 편이', '편이 없음'], v: q.b > 0 ? '적색 편이' : q.b < 0 ? '청색 편이' : '편이 없음', s: q.b > 0 ? '파장이 길어진다.' : q.b < 0 ? '파장이 짧아진다.' : '상대 속력이 0이다.' }],
+    before: (q, W, F) => redPlot(q, 0, F, false), dur: () => 3, draw: (q, t, W, T, m, F) => redPlot(q, t / T, F, true),
+    see: '위는 정지한 광원, 아래는 관측된 스펙트럼이다. 검은 선이 흡수선이다. 세 선이 모두 같은 비율로 옮겨지므로 파장이 긴 선일수록 더 많이 옮겨진다.',
+  },
 };
+function dopPlot(q, now, w, m) {
+  const H = 250, L0 = Math.min(34, w / 16), r = q.u / q.v, t = now ?? 0, mid = H / 2, s0 = w * (m === '1' ? 0.28 : q.u >= 0 ? 0.3 : 0.65), o0 = w * (m === '0' ? 0.85 : q.u >= 0 ? 0.92 : 0.5), S = (k) => (m === '0' ? s0 + r * L0 * k : s0), ob = (k) => (m === '1' ? o0 - r * L0 * k : o0), hit = [];
+  // 파원은 오래전부터 파면을 내고 있었다고 본다. k번째 파면은 k주기에 나온다
+  let c = ''; if (now !== null) for (let k = -60; k <= t + 1e-9; k++) { const R = (t - k) * L0, g = m === '0' ? k + (o0 - S(k)) / L0 : (k + (o0 - s0) / L0) / (1 + r); if (R < w * 1.3) c += `<circle class="fr" cx="${S(k).toFixed(1)}" cy="${mid}" r="${R.toFixed(1)}"/>`; if (g >= 0 && g <= t + 1e-9) hit.push(g); }
+  const x = (k) => 56 + ((w - 72) * k) / 8.2, arr = q.u ? (m === '0' ? [S(t), Math.sign(q.u)] : [ob(t), -Math.sign(q.u)]) : null, b0 = hit[0] ?? 0;
+  return `<svg class="plot" viewBox="0 0 ${w} ${H}" role="img" aria-label="파원에서 퍼지는 파면"><rect class="bx" x="0.7" y="0.7" width="${w - 1.4}" height="${H - 1.4}"/>${c}${arr ? `<path class="ar" d="M${arr[0]} ${mid + 24}h${26 * arr[1]}m${-7 * arr[1]} -5l${7 * arr[1]} 5l${-7 * arr[1]} 5"/>` : ''}<circle class="dt" cx="${S(t)}" cy="${mid}" r="6"/><text class="tx" x="${S(t)}" y="${mid - 12}" text-anchor="middle">파원</text><circle class="pt" cx="${ob(t)}" cy="${mid}" r="6"/><text class="tx" x="${ob(t)}" y="${mid - 12}" text-anchor="middle">관측자</text></svg><svg class="plot" viewBox="0 0 ${w} 62" role="img" aria-label="관측자가 파면을 받은 때"><path class="axl" d="M${x(0)} 40H${x(8.2)}"/>${Array.from({ length: 10 }, (_, i) => (hit.length && b0 + i <= t ? `<path class="axl" d="M${x(b0 + i)} 40V54"/>` : '')).join('')}${hit.map((g) => `<path class="cv" d="M${x(g)} 40V12"/>`).join('')}<text class="tx" x="2" y="30">받음</text><text class="tx" x="2" y="56">낸 간격</text></svg>`;
+}
+function redPlot(q, k, w, show) {
+  const x = (l) => 10 + ((w - 20) * (l - 380)) / 320, N = 80, bar = (y) => Array.from({ length: N }, (_, i) => { const l = 380 + (320 * (i + 0.5)) / N; return `<rect x="${(10 + ((w - 20) * i) / N).toFixed(1)}" y="${y}" width="${((w - 20) / N + 0.5).toFixed(2)}" height="42" fill="${hue(Math.max(400, l))}"/>`; }).join(''), LS = [q.L * 0.93, q.L, q.L * 1.06], ln = (y, s) => LS.map((l) => l * s).filter((l) => l > 380 && l < 700).map((l) => `<path class="ln" d="M${x(l).toFixed(1)} ${y}v42"/>`).join(''), s = 1 + (q.b / 100) * k;
+  return `<svg class="plot" viewBox="0 0 ${w} 176" role="img" aria-label="정지한 광원과 관측된 스펙트럼"><text class="tx" x="10" y="16">정지한 광원 (가운데 선 ${q.L} nm)</text>${bar(24)}${ln(24, 1)}<text class="tx" x="10" y="94">관측된 스펙트럼</text>${show ? bar(102) + ln(102, s) : `<rect class="bx" x="10" y="102" width="${w - 20}" height="42"/>`}${[400, 500, 600, 700].map((l) => `<text class="tx" x="${x(l)}" y="164" text-anchor="${l === 700 ? 'end' : 'middle'}">${l}${l === 700 ? ' nm' : ''}</text>`).join('')}</svg>`;
+}
 const modeY = (m, n, x) => (m === '0' ? Math.sin(n * Math.PI * x) : m === '1' ? Math.sin((n * Math.PI * x) / 2) : Math.cos(n * Math.PI * x));
 function standPlot(q, z, w, m) {
   const h = harmonic(m, q.L, q.v, q.k), G = Array.from({ length: 121 }, (_, i) => i / 120), c = Math.cos(2 * Math.PI * (z || 0)), k = 2 * Math.PI / h.lam, ph = 2 * Math.PI * (z || 0), go = (s) => G.map((x) => [x * q.L, m === '2' ? Math.cos(k * x * q.L + s * ph) / 2 : Math.sin(k * x * q.L + s * ph) / 2]);
