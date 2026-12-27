@@ -195,3 +195,10 @@ export const jump = (a, b) => { const E = Math.abs(a - b); return { E, lam: 1240
 export function compton(E, deg) { const a = (deg * Math.PI) / 180, c = 1240 / 0.511, li = 1240 / E, dl = (c / 1000) * (1 - Math.cos(a)), lf = li + dl, Ef = 1240 / lf; return { li, lf, dl, Ef, K: E - Ef, phi: deg === 0 ? 90 : (Math.atan2(Ef * Math.sin(a), E - Ef * Math.cos(a)) * 180) / Math.PI }; }
 /** 전위차 V로 가속한 입자의 드브로이 파장(m) */
 export const deBroglie = (V, m = 9.11e-31, q = 1.6e-19) => 6.63e-34 / Math.sqrt(2 * m * q * V);
+
+/** 핵종의 결합 에너지. M은 원자 질량(u). 수소 원자의 질량을 쓰면 전자가 상쇄된다 */
+export function binding(Z, A, M) { const d = Z * 1.007825 + (A - Z) * 1.008665 - M; return { d, E: d * 931.5, e: (d * 931.5) / A }; }
+/** 알파 붕괴. 원자 질량으로 나오는 에너지와 두 입자의 몫(MeV) */
+export function alphaQ(A, M, m) { const d = M - m - 4.002603, Q = d * 931.5; return { d, Q, a: (Q * (A - 4)) / A, r: (Q * 4) / A }; }
+/** 붕괴 법칙. 반감기 T(s), 질량 m(g), 핵자수 A */
+export function decayLaw(T, m, A) { const l = Math.LN2 / T, N = (m / A) * 6.02e23; return { l, N, A0: l * N, at: (t) => l * N * Math.exp(-l * t) }; }
