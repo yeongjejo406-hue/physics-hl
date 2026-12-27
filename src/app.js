@@ -213,4 +213,4 @@ on((why) => {
   route();
 });
 start();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('새 버전을 받았다. 다음에 열 때 적용된다.'); }); }));
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('새 버전을 받았다. 다음에 열 때 적용된다.'); }); })).catch(() => {}); // 서비스 워커를 막은 브라우저에서도 앱은 그대로 쓴다
