@@ -105,4 +105,4 @@ dialog{border:0;padding:0;max-width:min(1200px,96vw);max-height:94dvh;background
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{.top,.ruler,.pn,.row{display:none!important}body{background:#fff}}
-.plot .med{fill:var(--blue)}.plot .dark{fill:#0b1014}.plot .cv.thin{stroke-width:1.8}.plot.cir{max-width:560px}
+.plot .med{fill:var(--blue)}.plot .dark{fill:#0b1014}.plot .cv.thin{stroke-width:1.8}.plot.cir{max-width:560px}.plot .gn{fill:none;stroke:var(--green);stroke-width:1.8}

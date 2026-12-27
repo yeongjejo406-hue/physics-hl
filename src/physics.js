@@ -82,3 +82,17 @@ export function slits(s, b, d, N, L) {
 }
 /** 격자의 가장 큰 차수. lines는 1 mm당 선의 수, L은 nm */
 export const orders = (lines, L) => Math.floor(1e6 / lines / L + 1e-9);
+
+/** 정상파의 조화. 끝이 같으면 k번째가 k차, 다르면 2k-1차. n은 조화 번호 */
+export function harmonic(ends, L, v, k) {
+  const odd = ends === '1', n = odd ? 2 * k - 1 : k, lam = ((odd ? 4 : 2) * L) / n;
+  return { n, lam, f: v / lam, next: ((odd ? n + 2 : n + 1) * v) / ((odd ? 4 : 2) * L) };
+}
+/** 강제 진동의 정상 상태. z는 감쇠비, r은 구동/고유 진동수. 진폭은 천천히 밀 때를 1로 둔 값 */
+export const forced = (z, r) => ({ A: 1 / Math.hypot(1 - r * r, 2 * z * r), ph: Math.atan2(2 * z * r, 1 - r * r) });
+/** x=1에서 가만히 놓은 감쇠 진동. a = w0·t */
+export function damped(z, a) {
+  if (Math.abs(z - 1) < 1e-6) return (1 + a) * Math.exp(-a);
+  if (z < 1) { const k = Math.sqrt(1 - z * z); return Math.exp(-z * a) * (Math.cos(k * a) + (z / k) * Math.sin(k * a)); }
+  const k = Math.sqrt(z * z - 1), p = -z + k, q = -z - k; return (p * Math.exp(q * a) - q * Math.exp(p * a)) / (p - q);
+}

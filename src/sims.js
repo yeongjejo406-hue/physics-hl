@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE, wave, snell, slits, orders } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE, wave, snell, slits, orders, harmonic, forced, damped } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -208,7 +208,44 @@ export const SIMS = {
     before: (q) => gratBox(q, 0, false), dur: () => 4, draw: (q, t, W, T) => gratBox(q, t / T, true),
     see: '차수가 커질수록 이웃한 극대 사이의 각이 벌어진다. $\\sin\\theta$가 차수에 비례하고 각은 비례하지 않기 때문이다. $\\sin\\theta$가 1을 넘는 차수는 없다.',
   },
+  stand: {
+    t: '정상파', d: '끝의 조건과 몇 번째로 낮은 진동수인지를 보고 파장, 진동수, 두 점의 위상차를 예측한다.',
+    p: { L: ['길이', 'm', 0.3, 2, 0.1], v: ['파동의 속력', 'm s⁻¹', 100, 600, 10], k: ['낮은 쪽에서 몇 번째', '번째', 1, 4, 1], P: ['점 P의 위치', '% 지점', 5, 95, 5], Q: ['점 Q의 위치', '% 지점', 5, 95, 5] }, modes: [['0', '양 끝 고정'], ['1', '한쪽만 고정'], ['2', '양 끝 자유']],
+    fresh: () => { const P = rng(10, 45, 5); return { L: rng(0.4, 1.6, 0.1), v: rng(120, 480, 20), k: rng(1, 4), P, Q: rng(P + 20, 95, 5) }; },
+    ask(q, m) {
+      const h = harmonic(m, q.L, q.v, q.k), y = (x) => modeY(m, h.n, x / 100), a = y(q.P), b = y(q.Q), c = m === '1' ? 4 : 2, O = ['0', 'π', '마디라서 진동하지 않는다'], nod = Math.abs(a) < 1e-6 || Math.abs(b) < 1e-6;
+      return [{ l: '파장', u: 'm', v: h.lam, tol: 0.02, s: `${h.n}차 조화다. $L=\\dfrac{${h.n}}{${c}}\\lambda$이므로 $\\lambda=\\dfrac{${c}\\times${f(q.L)}}{${h.n}}$` }, { l: '진동수', u: 'Hz', v: h.f, tol: 1, s: `$f=\\dfrac{v}{\\lambda}=\\dfrac{${q.v}}{${f(h.lam, 2)}}$` }, { l: 'P와 Q의 위상차', o: O, v: nod ? O[2] : a * b > 0 ? O[0] : O[1], s: nod ? '한 점이 마디에 있다.' : `두 점 사이의 마디 수가 ${a * b > 0 ? '짝수(0 포함)' : '홀수'}다.` }];
+    },
+    before: (q, W, F, m) => standPlot(q, null, F, m), dur: () => 6, draw: (q, t, W, T, m, F) => standPlot(q, (2.9 * t) / T, F, m),
+    see: '빨간 선이 정상파, 회색 점선이 움직이는 범위다. 파란 점선과 초록 선은 서로 반대로 나아가는 두 진행파이고, 둘을 더하면 빨간 선이 된다. 마디는 움직이지 않는다.',
+  },
+  res: {
+    t: '감쇠와 공명', d: '고유 진동수가 1.0 Hz인 진동자다. 감쇠의 세기와 구동 진동수를 보고 진동의 모습을 예측한다. 감쇠의 세기 1이 임계 감쇠다.',
+    p: { z: ['감쇠의 세기', '', 0.05, 2, 0.05], r: ['구동 진동수', 'Hz', 0.2, 2.5, 0.1] }, modes: [['0', '강제 진동'], ['1', '놓아 두기']], byMode: true,
+    fresh: (m) => (m === '1' ? { z: pick([0.05, 0.1, 0.2, 1, 1.6, 2]), r: 1 } : { z: pick([0.05, 0.1, 0.2, 0.3]), r: pick([0.2, 0.3, 0.4, 1, 1.9, 2.2, 2.5]) }),
+    ask(q, m) {
+      if (m === '1') { const O = ['진동하며 줄어든다', '진동하지 않고 가장 빨리 돌아온다', '진동하지 않고 천천히 돌아온다'], c = Math.abs(q.z - 1) < 0.01; return [{ l: '놓은 뒤의 움직임', o: O, v: c ? O[1] : q.z < 1 ? O[0] : O[2], s: c ? '임계 감쇠다.' : q.z < 1 ? '임계 감쇠보다 약한 감쇠다.' : '임계 감쇠보다 강한 무거운 감쇠다.' }]; }
+      const p = forced(q.z, q.r), O = ['거의 같은 위상', '약 4분의 1 주기 늦다', '거의 반대 위상'], g = p.ph < Math.PI / 4 ? O[0] : p.ph > (3 * Math.PI) / 4 ? O[2] : O[1];
+      return [{ l: '정상 상태에서 진동자의 진동수', u: 'Hz', v: q.r, tol: 0.03, s: '정상 상태에서는 고유 진동수가 아니라 구동 진동수로 진동한다.' }, { l: '구동력과 견준 진동자의 위상', o: O, v: g, s: `구동 진동수가 고유 진동수${Math.abs(q.r - 1) < 0.01 ? '와 같다' : q.r < 1 ? '보다 낮다' : '보다 높다'}. 계산하면 $${f(p.ph / Math.PI, 2)}\\pi$만큼 늦다.` }, { l: '감쇠를 더 키우면 진폭은', o: ['커진다', '작아진다'], v: '작아진다', s: '모든 진동수에서 작아지고, 공명 가까이에서 가장 많이 작아진다.' }];
+    },
+    before: (q, W, F, m) => resPlot(q, 0, m === '1' ? F : W, m, false), dur: () => 6, draw: (q, t, W, T, m, F) => resPlot(q, t / T, m === '1' ? F : W, m, true),
+    see: (m) => (m === '1' ? '빨간 선이 지금의 감쇠, 파란 점선이 임계 감쇠다. 가벼운 감쇠의 회색 점선은 진폭이 줄어드는 모양이다.' : '왼쪽은 정상 상태의 움직임이다. 파란 점선이 구동력, 빨간 선이 진동자다. 오른쪽 공명 곡선에서 검은 점이 지금의 상태이고, 회색 점선은 감쇠가 두 배일 때다. 감쇠가 크면 봉우리가 낮아지고 왼쪽으로 옮겨진다.'),
+  },
 };
+const modeY = (m, n, x) => (m === '0' ? Math.sin(n * Math.PI * x) : m === '1' ? Math.sin((n * Math.PI * x) / 2) : Math.cos(n * Math.PI * x));
+function standPlot(q, z, w, m) {
+  const h = harmonic(m, q.L, q.v, q.k), G = Array.from({ length: 121 }, (_, i) => i / 120), c = Math.cos(2 * Math.PI * (z || 0)), k = 2 * Math.PI / h.lam, ph = 2 * Math.PI * (z || 0), go = (s) => G.map((x) => [x * q.L, m === '2' ? Math.cos(k * x * q.L + s * ph) / 2 : Math.sin(k * x * q.L + s * ph) / 2]);
+  return frame({ xr: [-0.02 * q.L, 1.02 * q.L], yr: [-1.25, 1.25], xl: '왼쪽 끝에서 잰 거리 / m', yl: '변위 (배의 진폭 = 1)', w, h: 290 }, (x, y) => {
+    let s = m === '2' ? '' : `<path class="wl" d="M${x(0)} ${y(-0.5)}V${y(0.5)}"/>`; if (m === '0') s += `<path class="wl" d="M${x(q.L)} ${y(-0.5)}V${y(0.5)}"/>`;
+    if (z !== null) s += `<path class="gh" d="${path(G.map((u) => [u * q.L, modeY(m, h.n, u)]), x, y)}"/><path class="gh" d="${path(G.map((u) => [u * q.L, -modeY(m, h.n, u)]), x, y)}"/><path class="c2" d="${path(go(-1), x, y)}"/><path class="gn" d="${path(go(1), x, y)}"/><path class="cv" d="${path(G.map((u) => [u * q.L, modeY(m, h.n, u) * c]), x, y)}"/>`;
+    return s + [['P', q.P, 'dt'], ['Q', q.Q, 'pt']].map(([t, p, k2]) => { const Y = z === null ? 0 : modeY(m, h.n, p / 100) * c; return `<circle class="${k2}" cx="${x((p / 100) * q.L)}" cy="${y(Y)}" r="6"/><text class="tx" x="${x((p / 100) * q.L)}" y="${y(Y) - 11}" text-anchor="middle">${t}</text>`; }).join('');
+  });
+}
+function resPlot(q, k, w, m, show) {
+  if (m === '1') { const T = 6, N = 240, C = (z) => Array.from({ length: N + 1 }, (_, i) => [(i / N) * T, damped(z, 2 * Math.PI * (i / N) * T)]), now = (P) => P.filter((p) => p[0] <= k * T + 1e-9); return frame({ xr: [0, T], yr: [-1.1, 1.1], xl: '시간 / s', yl: '변위 (놓은 자리 = 1)', w, h: 280 }, (x, y) => (show ? (q.z < 0.95 ? `<path class="gh" d="${path(now(Array.from({ length: 61 }, (_, i) => [i / 10, Math.exp(-q.z * 2 * Math.PI * (i / 10))])), x, y)}"/>` : '') + `<path class="c2" d="${path(now(C(1)), x, y)}"/><path class="cv" d="${path(now(C(q.z)), x, y)}"/>` : '') + `<circle class="dt" cx="${x(k * T)}" cy="${y(damped(q.z, 2 * Math.PI * k * T))}" r="6"/>`); }
+  const p = forced(q.z, q.r), T = 3 / q.r, Y = Math.max(1.2, p.A * 1.15), G = Array.from({ length: 181 }, (_, i) => (i / 180) * T), now = G.filter((t) => t <= k * T + 1e-9), R = Array.from({ length: 251 }, (_, i) => i / 100), top = Math.min(11, Math.max(1.6, ...R.map((r) => forced(q.z, r).A)) * 1.1);
+  return `<div class="two">${frame({ xr: [0, T], yr: [-Y, Y], xl: '시간 / s', yl: '변위 (상대값)', w, h: 270 }, (x, y) => (show ? `<path class="c2" d="${path(now.map((t) => [t, Math.cos(2 * Math.PI * q.r * t)]), x, y)}"/><path class="cv" d="${path(now.map((t) => [t, p.A * Math.cos(2 * Math.PI * q.r * t - p.ph)]), x, y)}"/>` : ''))}${frame({ xr: [0, 2.5], yr: [0, top], xl: '구동 진동수 / Hz', yl: '진폭 (상대값)', w, h: 270 }, (x, y) => (show ? `<path class="gh" d="${path(R.map((r) => [r, Math.min(top, forced(q.z * 2, r).A)]), x, y)}"/><path class="cv" d="${path(R.map((r) => [r, Math.min(top, forced(q.z, r).A)]), x, y)}"/><circle class="dt" cx="${x(q.r)}" cy="${y(Math.min(top, p.A))}" r="6"/>` : ''))}</div>`;
+}
 function rayBox(q, z, show) {
   const R = snell(q.n, q.m, q.a), D = Math.PI / 180, cx = 210, cy = 150, L = 135, dir = (a, up) => [Math.sin(a * D), (up ? -1 : 1) * Math.cos(a * D)], ln = (c, x1, y1, x2, y2) => `<path class="${c}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;
   // 파면: 광선을 따라 간격 lam마다 짧은 수직선. o는 앞으로 밀린 거리
