@@ -149,3 +149,14 @@ export const gam = (b) => 1 / Math.sqrt(1 - b * b);
 export const boost = (x, ct, b) => { const g = gam(b); return { x: g * (x - b * ct), ct: g * (ct - b * x), g }; };
 /** S′에서 잰 속도 u와 S′의 속도 v를 합쳐 S에서 잰 속도. 모두 c의 배수 */
 export const addv = (u, v) => (u + v) / (1 + u * v);
+
+/** 지구의 GM과 반지름(교과서에 흔히 쓰는 세 자리 값) */
+export const GME = 6.67e-11 * 5.97e24, REA = 6.37e6;
+/** 케플러 방정식 M = E − e sin E를 풀어 타원 위의 위치(긴반지름 1, 초점이 원점, 근일점이 +x)를 구한다 */
+export function kepler(M, e) { let E = M + e * Math.sin(M); for (let i = 0; i < 30; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); return { x: Math.cos(E) - e, y: Math.sqrt(1 - e * e) * Math.sin(E), r: 1 - e * Math.cos(E) }; }
+/** 지구 둘레의 원 궤도. h는 높이(m). 에너지는 1 kg의 값 */
+export function orbit(h) { const r = REA + h, v = Math.sqrt(GME / r); return { r, v, T: (2 * Math.PI * r) / v, k: (v * v) / 2, p: -GME / r, e: -GME / (2 * r) }; }
+/** 표면에서 연직으로 쏜 물체. 되돌아오면 최고 높이, 벗어나면 무한히 먼 곳의 속력 */
+export function rise(v) { const E = (v * v) / 2 - GME / REA; return E < 0 ? { E, h: -GME / E - REA } : { E, u: Math.sqrt(2 * E) }; }
+/** 거리 r에서 수평으로 쏜 물체의 원뿔 곡선 r(θ) = p / (1 + s cos θ). s > 0이면 쏜 곳이 가장 가까운 점 */
+export function conic(r, v) { const s = (r * v * v) / GME - 1, p = (r * v) ** 2 / GME; return { s, p, L: r * v, far: p / (1 - s), kind: s >= 1 ? 3 : Math.abs(s) < 0.004 ? 1 : s < 0 && p / (1 - s) < REA ? 0 : 2 }; }

@@ -6,12 +6,13 @@ import { parseNum } from './grade.js';
 import { pick, rng, f, pad, arrow } from './simkit.js';
 import { A_SIMS } from './simsA.js';
 import { R_SIMS } from './simsR.js';
+import { D_SIMS } from './simsD.js';
 
 const memo = new Map(), shoot = (...a) => { const k = a.join(); if (!memo.has(k)) { if (memo.size > 40) memo.clear(); memo.set(k, calc(...a)); } return memo.get(k); };
 const at = (P, t) => { let i = Math.min(P.length - 1, Math.max(0, Math.round((t / P[P.length - 1][0]) * (P.length - 1)))); return P[i]; };
 
 export const SIMS = {
-  ...A_SIMS, ...R_SIMS,
+  ...A_SIMS, ...R_SIMS, ...D_SIMS,
   suvat: {
     t: '등가속도 운동', d: '처음 속도와 가속도만 보고 나중 속도, 변위, 방향이 바뀌는지를 예측한다.',
     p: { u: ['처음 속도 u', 'm s⁻¹', -10, 10, 1], a: ['가속도 a', 'm s⁻²', -4, 4, 0.5], T: ['시간 t', 's', 2, 8, 1] },

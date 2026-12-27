@@ -98,13 +98,15 @@ function steps(p) {
   const n = U.s[p.k] ?? 1, L = p.s.slice(0, n), left = p.s.length - n;
   return `<ol class="st">${L.map(([k, x]) => `<li class="k${k}"><span>${KIND[k]}</span><div>${inl(x)}</div></li>`).join('')}</ol>${left > 0 ? `<div class="row"><button type="button" class="btn pri" data-x="step" data-k="${p.k}">다음 단계</button><button type="button" class="btn" data-x="steps" data-k="${p.k}">모두 펼치기</button></div>` : ''}`;
 }
-const sig = (v) => { const a = Math.abs(v); if (a && (a >= 1e5 || a < 1e-3)) { const [m, e] = v.toExponential(3).split('e'); return `${m.replace(/\.?0+$/, '')}×10^${+e}`; } return String(+(+v).toPrecision(4)).replace('-', '−'); };
+const sig = (v) => { const a = Math.abs(v); if (a && (a >= 1e5 || a < 1e-3)) { const [m, e] = v.toExponential(3).split('e'); return `${m.replace(/\.?0+$/, '').replace('-', '−')} × 10${String(+e).replace(/[-\d]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(c)])}`; } return String(+(+v).toPrecision(4)).replace('-', '−'); };
 /** 검산 결과 한 줄: 코드로 계산한 값과 교과서 정답을 나란히 보여 준다 */
 const checked = (p) => (p.chk === 'none' ? '교과서 정답집에 답이 없는 문항이다. 코드로 계산한 값만 있다.' : p.t === 'mcq' ? '교과서 정답과 같다.' : p.t !== 'num' ? '' : `검산: 코드 계산값 ${sig(p.v)}, 교과서 정답 ${typeof p.bk === 'number' ? sig(p.bk) : p.bk}. ${p.chk === 'err' ? '서로 다르다. 다시 확인해도 교과서 정답 쪽이 맞지 않는다. 까닭은 풀이에 있다.' : p.chk === 'range' ? '그래프를 읽거나 어림한 값이라 조금 다를 수 있다.' : '같은 유효숫자로 반올림하면 같다.'}`);
 const when = (d) => (d === day() ? '오늘' : `${+d.slice(5, 7)}월 ${+d.slice(8)}일`);
 const plain = (s) => s.replace(/\$/g, '');
+/** 소문항의 이름. 원문의 기호(a, b.ii)를 먼저 적고, 있으면 묻는 양을 덧붙인다 */
+function partName({ k, l }) { const m = /^([a-z]|\d+)(\.[ivx]+)?(\..*)?$/.exec(k), n = m ? m[1] + (m[2] || '') : ''; l = l && n && l.endsWith(` ${n}`) ? l.slice(0, -n.length - 1) : l; return !m ? l || k : !l || l === n ? n : l.startsWith(`${m[1]},`) || l.startsWith(`${m[1]} `) ? l : `${n}, ${l}`; }
 function part(p, a, I) {
-  const lb = p.l || p.k, one = I.p.length === 1, ko = U.ko || a?.r, H = U.h[p.k] || 0, open = !!a?.r || a?.w;
+  const lb = partName(p), one = I.p.length === 1, ko = U.ko || a?.r, H = U.h[p.k] || 0, open = !!a?.r || a?.w;
   const head = `<h2>${one ? '답' : esc(lb)}${p.g ? '<em class="tag">그래프 읽기</em>' : ''}${ko ? `<small>${inl(p.ko)}</small>` : ''}</h2>`;
   const nm = `v-${p.k}`, val = esc(a?.v ?? U['d' + p.k] ?? '');
   const inp = p.t === 'mcq' ? `<div class="opts" role="radiogroup" aria-label="${esc(plain(p.ko))}">${[...p.o].map((o) => `<label><input type="radio" name="${nm}" value="${o}"${a?.v === o ? ' checked' : ''}${open ? ' disabled' : ''}><span>${o}</span></label>`).join('')}</div>`
