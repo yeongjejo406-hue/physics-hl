@@ -4,7 +4,9 @@
 
 ## 지금 상태 (2026-12-28)
 
-A, B, C 단원의 모든 소단원과 아래 표에 있는 D, E 소단원이 끝났다. A.1 견본의 형식은 사용자가 확인했다(2026-12-28). 남은 것은 표에 없는 D, E 소단원과 모든 단원의 단원 끝 문항이다.
+A~E의 24개 소단원이 모두 끝났다. A.1 견본의 형식은 사용자가 확인했다(2026-12-28). 남은 것은 다섯 단원의 **단원 끝 문항**(End-of-theme questions)이다. 인쇄된 쪽수로 A 194~195, B 330~331, C 470~471, D 584~585, E 698~699쪽이고 PDF 쪽수는 8을 더한다.
+
+사용자가 정한 큰 순서: 물리 완성 → 물리 사다리와 통합 → 수학 → 최종 통합 공부 데스크. 통합은 사용자가 시작하라고 할 때 한다.
 
 | 소단원 | 상태 | WE | PQ | 비고 |
 |---|---|---|---|---|
@@ -33,9 +35,9 @@ A, B, C 단원의 모든 소단원과 아래 표에 있는 D, E 소단원이 끝
 | E.4 | 완성 | 2 | 2 | 자료 기반 문항 2 포함 6문항, 소문항 21개. 정답 불일치 없음, 교과서 오류 4곳 |
 | E.5 | 완성 | 4 | 5 | 자료 기반 문항 1 포함 20문항, 소문항 47개. 정답 불일치 없음(정답집 단위 오류 1), 교과서 오류 6곳 |
 
-A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖에 자료 기반 문항과 단원 끝 문항(교과서 194~195쪽)이 있다. 단원 끝 문항은 아직 넣지 않았다. 다음 회차에서 따로 묶는다.
+A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖에 자료 기반 문항과 단원 끝 문항(교과서 194~195쪽)이 있다.
 
-**규칙**: 소단원이 끝날 때마다 저장소에 올리고 이 파일을 고친다. 사용자가 2회차로 B~C 단원을 먼저 요청했다(2026-12-27). A.2~A.5는 3회차에 끝냈다. A(교과서 194~195쪽), B, C의 단원 끝 문항은 아직 넣지 않았다(C는 교과서 470~471쪽). 공부 데스크(study-desk-2027)와 다음 칸은 고치지 않는다.
+**규칙**: 소단원이 끝날 때마다 저장소에 올리고 이 파일을 고친다. 사용자가 2회차로 B~C 단원을 먼저 요청했다(2026-12-27). A.2~A.5와 D, E는 3회차에 끝냈다. 공부 데스크(study-desk-2027)와 다음 칸은 고치지 않는다.
 
 ## 구조
 
@@ -44,7 +46,7 @@ A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖�
 | `src/app.js` | 화면과 이동(`#/`, `#/t/A.1/note`, `#/p/A.1/we3`, `#/review`, `#/formulas`, `#/settings`) |
 | `src/store.js` | 로그인, 자료 내려받기, 기기 저장(IndexedDB `physics-hl`), 기록 동기화 |
 | `src/grade.js` | 숫자 읽기, 채점, 복습 간격, 기록 합치기 |
-| `src/sims.js`, `src/simsA.js`, `src/simsR.js`, `src/simsD.js`, `src/simsD2.js`, `src/simsD3.js`, `src/simsD4.js`, `src/simsE1.js`, `src/simsE2.js`, `src/simsE3.js`, `src/simsE4.js`, `src/simsE5.js`, `src/simkit.js`, `src/physics.js` | 예측 모드 시뮬레이션(A.2~A.4는 `simsA.js`, A.5는 `simsR.js`, D.1은 `simsD.js`, D.2는 `simsD2.js`, D.3은 `simsD3.js`, D.4는 `simsD4.js`), 함께 쓰는 그리기 도구, 계산 |
+| `src/sims.js`, `src/simsA.js`, `src/simsR.js`, `src/simsD.js`, `src/simsD2.js`, `src/simsD3.js`, `src/simsD4.js`, `src/simsE1.js`, `src/simsE2.js`, `src/simsE3.js`, `src/simsE4.js`, `src/simsE5.js`, `src/simkit.js`, `src/physics.js` | 예측 모드 시뮬레이션(A.2~A.4는 `simsA.js`, A.5는 `simsR.js`, D.1은 `simsD.js`, D.2는 `simsD2.js`, D.3은 `simsD3.js`, D.4는 `simsD4.js`, E.1~E.5는 `simsE1.js`~`simsE5.js`), 함께 쓰는 그리기 도구, 계산 |
 | `src/text.js`, `src/plot.js` | 본문·수식, SVG 그래프와 자유 물체도(`fbd`, 작성 도우미의 `fig`), 샌키 도표(`sankey`, `flow`), 힘의 위치를 나타낸 그림(`drawing`, `body`), 원그래프(`pie`, `ring`), 시공간 도표(`mink`, `st`) |
 | `src/topics.js` | 24개 소단원 이름 |
 | `build.mjs` | 묶기, 글꼴, 아이콘, 서비스 워커, CSP 해시 |
@@ -76,12 +78,12 @@ A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖�
 ## 소단원 하나를 만드는 순서
 
 1. 교과서 PDF를 294 dpi로 그린다. PDF 쪽수는 인쇄된 쪽수 + 8이다. PDF에서 그림만 뽑으면 글자가 빠지므로 쪽 전체를 그려야 한다.
-2. 비공개 원본을 내려받아 본보기로 쓴다: `select path, body from phys_files where path like 'src/A.1/%'`(base64). `boxes.py`는 자를 좌표, `a1_items*.py`는 문항, `a1_notes.py`는 개념·공식·실수, `build.py`는 합치기다. B.1부터는 `src/B.1/items.py`, `notes.py`, `boxes.py`가 본보기다. 공통 도구는 `src/tools/`에 있다: `build.py`(합치기와 검산), `sheet.py`(쪽에 좌표 눈금 넣기), `contact.py`(자른 이미지 모아 보기), `pt.py`(교과서 글 뽑기), `mock.py`와 `check.py`(가짜 서버로 전 문항의 정답·오답 흐름 점검, `python3 check.py B.3`), `bx.py`(눈금 이미지에서 읽은 좌표를 그대로 적기), `leak.py`(저장소에 자료가 섞였는지 검사), `ship.sh`(올리기부터 배포 확인까지).
+2. 비공개 원본을 내려받아 본보기로 쓴다: `select path, body from phys_files where path like 'src/A.1/%'`(base64). `boxes.py`는 자를 좌표, `a1_items*.py`는 문항, `a1_notes.py`는 개념·공식·실수, `build.py`는 합치기다. B.1부터는 `src/B.1/items.py`, `notes.py`, `boxes.py`가 본보기다. 공통 도구는 `src/tools/`에 있다: `build.py`(합치기와 검산), `sheet.py`(쪽에 좌표 눈금 넣기), `contact.py`(자른 이미지 모아 보기), `pt.py`(교과서 글 뽑기), `mock.py`와 `check.py`(가짜 서버로 전 문항의 정답·오답 흐름 점검, `python3 check.py B.3`), `bx.py`(눈금 이미지에서 읽은 좌표를 그대로 적기), `leak.py`(저장소에 자료가 섞였는지 검사), `ship.sh`(올리기부터 배포 확인까지), `crop.sh`(자르기와 모아 보기), `chk.py`(문항 파일만 빨리 검산), `ck.sh`(묶기, 시험, `check.py`, 그림 찍기를 한 번에), `look.py`(모범 답안 그림), `shots.py`(시뮬레이션의 넓은 화면과 휴대폰 화면), `note.py`(이 파일의 표에 행 넣기), `hdr.txt`와 `nhdr.txt`(문항 파일과 개념 파일의 첫머리).
 3. `tools/crop.py`로 자르고 모든 이미지를 눈으로 본다. 좁은 화면용은 낱말이 붙거나 지수가 떨어져 나가는지 확인한다. 옆 단이나 다음 문항의 조각이 들어오는지도 본다.
 4. `tools/author.py`의 도우미로 문항을 쓴다. 답은 식으로 계산하게 하고 교과서 정답 `bk`와 맞지 않으면 멈춘다. 객관식은 정답표와 직접 대조한다. 값이 맞지 않으면 교과서가 틀렸다고 바로 정하지 말고, 어떤 항을 빼면 교과서 값이 나오는지 찾은 뒤에만 `err=1`로 둔다. 정답집의 그림으로 된 답은 글로 뽑히지 않으므로 쪽을 그려서 본다.
 5. 그래프를 읽는 문항은 이미지의 눈금을 좌표로 바꿔 다시 읽어 본다.
 6. 올리기: `tools/upload.py`의 설명을 따른다. 올리는 함수 `phys_ingest`는 쓰는 동안에만 만들고 **반드시 지운다**.
-7. 확인: 로그인하지 않은 요청이 401인지, `phys_ingest`가 없는지, 모든 문항에 정답을 넣으면 ‘맞음’이 나오는지.
+7. 확인: 로그인하지 않은 요청이 401인지, `phys_ingest`가 없는지(일을 시작할 때도 본다. 지우는 데 사용자의 승인이 필요할 수 있다), 모든 문항에 정답을 넣으면 ‘맞음’이 나오는지.
 
 상수는 자료집 값을 쓴다. 얼음의 융해 비잠열처럼 자료집에 없는 값은 교과서가 쓰는 값으로 하고 풀이에 밝힌다.
 
