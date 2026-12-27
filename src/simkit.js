@@ -16,3 +16,9 @@ export const line = (...p) => `<path class="axl" d="${p.map(([x, y], i) => `${i 
 export const txt = (x, y, t, a = 'middle') => `<text class="tx" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}">${esc(t)}</text>`;
 /** 처음과 끝이 부드러운 0~1 */
 export const ease = (k) => k * k * (3 - 2 * k);
+/** 두 점을 잇는 선(클래스 지정)과 점 */
+export const seg = (a, b, c, d, k = 'axl') => `<path class="${k}" d="M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${d.toFixed(1)}"/>`;
+export const dot = (x, y, r = 6, c = 'dt') => `<circle class="${c}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`;
+/** 지수를 위 첨자로 적은 수. 1.2×10⁻⁵ */
+export const sci = (v, n = 2) => { if (!v) return '0'; const [m, e] = v.toExponential(n).split('e'); return `${m.replace('-', '−')} × 10${String(+e).replace(/[-\d]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789-'.indexOf(c)])}`; };
+export const texSci = (v, n = 2) => { const [m, e] = v.toExponential(n).split('e'); return `${m}\\times10^{${+e}}`; };

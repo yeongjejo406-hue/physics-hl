@@ -167,3 +167,12 @@ export function eField(Q, x, y) { let ex = 0, ey = 0, v = 0; for (const [q, a, b
 export function zeroPoint(q1, q2, d) { const k = Math.sqrt(Math.abs(q2 / q1)); return q1 * q2 > 0 ? d / (1 + k) : k === 1 ? null : d / (1 - k); }
 /** 면에 수직인 긴 직선 도선들의 자기장. 도선은 [전류(나오는 방향이 양), x, y], 상대값 */
 export function wireB(W, x, y) { let bx = 0, by = 0; for (const [i, a, b] of W) { const dx = x - a, dy = y - b, r2 = dx * dx + dy * dy || 1e-9; bx += (-i * dy) / r2; by += (i * dx) / r2; } return { x: bx, y: by, m: Math.hypot(bx, by) }; }
+
+/** 아래로 향하는 전기장 E(V/m)와 면으로 들어가는 자기장 B(T)에 오른쪽으로 v로 들어온 입자의 길. qm은 비전하(부호 포함). x가 L을 넘거나 |y|가 H를 넘으면 멈춘다 */
+export function crossed(E, B, v, qm, L, H, n = 600) {
+  const T = (3 * L) / v, h = T / n, a = (u, w) => [-qm * B * w, qm * (B * u - E)], P = [[0, 0, 0]]; let x = 0, y = 0, u = v, w = 0;
+  for (let i = 1; i <= n; i++) { const [a1, b1] = a(u, w), [a2, b2] = a(u + (h / 2) * a1, w + (h / 2) * b1), [a3, b3] = a(u + (h / 2) * a2, w + (h / 2) * b2), [a4, b4] = a(u + h * a3, w + h * b3), un = u + (h / 6) * (a1 + 2 * a2 + 2 * a3 + a4), wn = w + (h / 6) * (b1 + 2 * b2 + 2 * b3 + b4); x += (h * (u + un)) / 2; y += (h * (w + wn)) / 2; u = un; w = wn; P.push([x, y, i * h, u, w]); if (x > L || x < 0 || Math.abs(y) > H) break; }
+  return P;
+}
+/** 벡터곱. 축은 x 오른쪽, y 위, z 종이에서 나오는 쪽 */
+export const cross3 = ([a, b, c], [d, e, f]) => [b * f - c * e, c * d - a * f, a * e - b * d];
