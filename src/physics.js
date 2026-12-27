@@ -38,3 +38,7 @@ export function iceMix(mw, Tw, mi, Ti) {
 }
 /** 흑체 스펙트럼(파장 nm, 온도 K). 비교용이라 상수 배는 뺐다 */
 export const planck = (nm, T) => { const x = 1.438777e7 / (nm * T); return x > 600 ? 0 : 1 / ((nm / 1000) ** 5 * Math.expm1(x)); };
+
+/** 에너지 균형 모형의 평형 온도. a 알베도, k 지표로 돌아오는 비율, d 태양까지의 거리(AU) */
+export const SB = 5.67e-8, SOLAR = 1360;
+export const balance = (a, k, d = 1) => (((1 - a) * SOLAR) / (4 * d * d) / (SB * (1 - k))) ** 0.25;

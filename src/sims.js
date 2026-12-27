@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -79,6 +79,15 @@ export const SIMS = {
     before: (q, W, F) => bbPlot(q, 0, F, false), dur: () => 4, draw: (q, t, W, T, m, F) => bbPlot(q, t / T, F, true),
     see: '파란 점선이 처음 온도, 빨간 선이 나중 온도의 스펙트럼이다. 빨간 선은 모든 파장에서 처음과 달라지고, 봉우리는 온도가 높을수록 왼쪽으로 간다. 세로축은 두 온도에 같은 눈금을 쓴다. 색띠는 가시광선이다.',
   },
+  clim: {
+    t: '행성의 에너지 균형', d: '알베도, 온실 기체가 지표로 돌려보내는 비율 k, 태양까지의 거리를 바꾼다. 행성은 a = 0.30, k = 0.39, 1 AU의 평형 온도에서 출발한다. 새 평형 온도를 예측한다.',
+    p: { a: ['알베도 a', '', 0.05, 0.8, 0.05], k: ['돌아오는 비율 k', '', 0, 0.7, 0.05], d: ['태양까지의 거리', 'AU', 0.7, 1.6, 0.1] },
+    fresh: () => { let q; do q = { a: rng(0.1, 0.6, 0.05), k: rng(0.1, 0.6, 0.05), d: rng(0.8, 1.4, 0.1) }; while (Math.abs(balance(q.a, q.k, q.d) - 288.2) < 6); return q; },
+    ask: (q) => { const T = balance(q.a, q.k, q.d), I = ((1 - q.a) * SOLAR) / 4 / q.d ** 2, T0 = balance(0.3, 0.39); return [{ l: '온도는 어떻게 되는가?', o: ['올라간다', '내려간다'], v: T > T0 ? '올라간다' : '내려간다', s: `처음 온도 $${f(T0, 0)}\\,\\mathrm K$에서 새 평형 온도 $${f(T, 0)}\\,\\mathrm K$로 바뀐다.` }, { l: '새 평형에서 흡수하는 평균 세기', u: 'W m⁻²', v: I, tol: 3, s: `$(1-a)\\dfrac{S}{4d^2}=(1-${f(q.a, 2)})\\times\\dfrac{1360}{4\\times${f(q.d, 1)}^2}$` }, { l: '새 평형 온도', u: 'K', v: T, tol: 2, s: `$T=\\left(\\dfrac{${f(I, 0)}}{(1-${f(q.k, 2)})\\times5.67\\times10^{-8}}\\right)^{1/4}$` }]; },
+    before: (q, W, F) => climPlot(q, 0, F, false), dur: () => 5,
+    draw: (q, t, W, T, m) => `<div class="two">${climPlot(q, t / T, W, true)}${climPlot(q, t / T, W, true, true)}</div>`,
+    see: '오른쪽 그래프에서 빨간 선은 우주로 나가는 세기, 파란 점선은 흡수하는 세기다. 두 선이 만나면 온도가 더 변하지 않는다. $k$만 바꾸면 평형에서 나가는 세기는 그대로이고 온도만 달라진다. 시간축은 모양만 나타낸다.',
+  },
 };
 function mixPlot(q, k, w, show) { const A = (q.m / 1000) * q.c, B = (q.w / 1000) * 4200, T = mix(A, q.T, B, q.u), g = Array.from({ length: 61 }, (_, i) => i / 60).filter((z) => z <= k + 1e-9), e = (z) => Math.exp(-5 * z); return frame({ xr: [0, 1], yr: pad(Math.min(0, q.u), q.T), xl: '시간 (상대값)', yl: '온도 / °C', w, h: 290 }, (x, y) => (show ? `<path class="cv" d="${path(g.map((z) => [z, T + (q.T - T) * e(z)]), x, y)}"/><path class="c2" d="${path(g.map((z) => [z, T + (q.u - T) * e(z)]), x, y)}"/>` : '') + `<circle class="dt" cx="${x(0)}" cy="${y(q.T)}" r="5"/><circle class="dt" cx="${x(0)}" cy="${y(q.u)}" r="5"/>`); }
 function icePlot(q, k, w, show) {
@@ -102,7 +111,7 @@ export function mount(box, id) {
   const D = SIMS[id]; let mode = '0', q = D.fresh(), shown = false, raf = 0, t = 0, playing = false; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   box.innerHTML = `<p class="lead">${D.d}</p>${D.modes ? `<div class="seg" role="group" aria-label="조건">${D.modes.map(([k, n]) => `<button type="button" data-m="${k}">${n}</button>`).join('')}</div>` : ''}<div class="simset"></div><div class="stage"></div><form class="pred" novalidate></form><div class="simout" aria-live="polite"></div>`;
   const $ = (s) => box.querySelector(s), F = () => Math.min(720, Math.max(280, $('.stage').clientWidth || 320)), W = () => { const w = $('.stage').clientWidth || 320; return w >= 616 ? (w - 16) / 2 : Math.max(280, w); };
-  const set = () => { $('.simset').innerHTML = D.p ? Object.entries(D.p).map(([k, [n, u, a, b, s]]) => `<label class="rng"><span>${n}</span><output>${f(q[k], s < 1 ? 1 : 0)} ${u}</output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${q[k]}"></label>`).join('') : ''; box.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode)); };
+  const set = () => { $('.simset').innerHTML = D.p ? Object.entries(D.p).map(([k, [n, u, a, b, s]]) => `<label class="rng"><span>${n}</span><output>${f(q[k], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}</output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${q[k]}"></label>`).join('') : ''; box.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode)); };
   const paint = () => { $('.stage').innerHTML = shown ? D.draw(q, t, W(), D.dur(q, mode), mode, F()) : D.before(q, W(), F()); };
   const form = () => { const Q = D.ask(q, mode); $('.pred').innerHTML = `<h3>먼저 예측한다</h3>${Q.map((a, i) => (a.o ? `<fieldset><legend>${a.l}</legend><div class="opts">${a.o.map((o) => `<label><input type="radio" name="p${i}" value="${o}"><span>${o}</span></label>`).join('')}</div></fieldset>` : `<label class="fld"><span>${a.l}</span><span class="box"><input name="p${i}" inputmode="text" autocomplete="off"><em>${a.u}</em></span></label>`)).join('')}<div class="row"><button class="btn pri">예측 확인</button><button type="button" class="btn" data-x="stuck">막힘</button><button type="button" class="btn" data-x="new">새 값</button></div><p class="msg" role="status"></p>`; $('.simout').innerHTML = ''; };
   const reset = (nq) => { cancelAnimationFrame(raf); if (nq) q = nq; shown = false; t = 0; playing = false; set(); form(); paint(); };
@@ -114,7 +123,14 @@ export function mount(box, id) {
   };
   box.onsubmit = (e) => { e.preventDefault(); const fd = new FormData(e.target), Q = D.ask(q, mode), a = Q.map((x, i) => { const v = fd.get('p' + i); return x.o ? v : v?.trim() ? parseNum(v) : null; }); if (a.some((v) => v === null || v === undefined)) { box.querySelector('.msg').textContent = '모든 칸에 예측을 적거나 막힘을 누른다.'; return; } reveal(a); };
   box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { mode = b.dataset.m; reset(); } else if (b.dataset.x === 'new') { reset(D.fresh()); } else if (b.dataset.x === 'stuck') reveal(null); else if (b.dataset.x === 'play') play(); };
-  box.oninput = (e) => { const k = e.target.dataset?.k; if (!k) return; q = { ...q, [k]: +e.target.value }; const [, u, , , s] = D.p[k]; e.target.closest('.rng').querySelector('output').textContent = `${f(q[k], s < 1 ? 1 : 0)} ${u}`; if (shown) { cancelAnimationFrame(raf); shown = false; form(); } t = 0; paint(); };
+  box.oninput = (e) => { const k = e.target.dataset?.k; if (!k) return; q = { ...q, [k]: +e.target.value }; const [, u, , , s] = D.p[k]; e.target.closest('.rng').querySelector('output').textContent = `${f(q[k], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}`; if (shown) { cancelAnimationFrame(raf); shown = false; form(); } t = 0; paint(); };
   const ro = new ResizeObserver(() => { if (!playing) paint(); }); ro.observe(box); reset();
   return () => { cancelAnimationFrame(raf); ro.disconnect(); box.onsubmit = box.onclick = box.oninput = null; };
+}
+
+function climPlot(q, k, w, show, flux) {
+  const I = ((1 - q.a) * SOLAR) / 4 / q.d ** 2, out = (T) => (1 - q.k) * SB * T ** 4, T0 = balance(0.3, 0.39), T1 = balance(q.a, q.k, q.d), P = [[0, T0]]; let T = T0; const c = (4 * SB * (1 - q.k) * T1 ** 3) / 6;
+  for (let i = 1; i <= 200; i++) { T += ((I - out(T)) / c) * (1 / 200); P.push([i / 200, T]); }
+  const now = P.filter((p) => p[0] <= k + 1e-9), g = (p) => (flux ? [p[0], out(p[1])] : p), all = P.map(g).map((p) => p[1]), yr = show ? pad(Math.min(...all, flux ? I : T0) - (flux ? 5 : 3), Math.max(...all, flux ? I : T0) + (flux ? 5 : 3)) : [200, 380];
+  return frame({ xr: [0, 1], yr, xl: '시간 (상대값)', yl: flux ? '세기 / W m⁻²' : '온도 / K', w, h: 270 }, (x, y) => (flux ? `<path class="c2" d="${path([[0, I], [1, I]], x, y)}"/>` : '') + (show ? `<path class="cv" d="${path(now.map(g), x, y)}"/>` : '') + `<circle class="dt" cx="${x(now.at(-1)[0])}" cy="${y(g(now.at(-1))[1])}" r="5"/>`);
 }

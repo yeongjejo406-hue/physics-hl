@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suvat, areas, shoot, G, mix, iceMix, ICE, planck } from '../src/physics.js';
+import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance } from '../src/physics.js';
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
 test('등가속도 운동: v² = u² + 2as', () => { for (const [u, a, t] of [[5, -2, 4], [-8, 1.5, 6], [0, 3, 2]]) { const r = suvat(u, a, t); near(r.v ** 2, u * u + 2 * a * r.s, 1e-9); } assert.equal(suvat(5, -2, 2).turn, null); near(suvat(5, -2, 4).turn, 2.5, 1e-12); assert.equal(suvat(5, 0, 4).turn, null); });
@@ -11,3 +11,4 @@ test('오래 떨어지면 종단 속력 √(g/k)에 가까워진다', () => near
 test('섞은 온도: 잃은 에너지 = 얻은 에너지', () => { const T = mix(60, 200, 900, 20); near(60 * (200 - T), 900 * (T - 20), 1e-9); });
 test('얼음: 모든 경우에 에너지가 보존된다', () => { const H = (m, T, ice) => (ice ? m * (ICE.ci * T - ICE.L) : m * ICE.cw * T); for (const [mw, Tw, mi, Ti] of [[0.3, 25, 0.03, -5], [0.2, 15, 0.15, -20], [0.1, 5, 0.25, -30], [0.02, 1, 0.5, -30]]) { const r = iceMix(mw, Tw, mi, Ti), E0 = H(mw, Tw) + H(mi, Ti, true), E1 = H(r.left, Math.min(r.T, 0), true) + H(mw + mi - r.left, Math.max(r.T, 0)); near(E0, E1, 1e-6); } });
 test('흑체: 봉우리는 빈의 법칙, 넓이는 T⁴', () => { const peak = (T) => { let b = 0, L = 0; for (let l = 100; l < 6000; l++) { const v = planck(l, T); if (v > b) { b = v; L = l; } } return L; }, area = (T) => { let s = 0; for (let l = 20; l < 200000; l += l < 5000 ? 2 : 50) s += planck(l, T) * (l < 5000 ? 2 : 50); return s; }; near(peak(3000) * 3000, 2.898e6, 3000); near(area(6000) / area(3000), 16, 0.1); });
+test('에너지 균형: 지구의 값', () => { near(balance(0.3, 0.39), 288, 0.6); near(balance(0.3, 0), 254.5, 0.6); near(balance(0.3, 0, 2) / balance(0.3, 0), Math.SQRT1_2, 1e-9); });
