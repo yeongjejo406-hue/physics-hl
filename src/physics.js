@@ -181,3 +181,12 @@ export const cross3 = ([a, b, c], [d, e, f]) => [b * f - c * e, c * d - a * f, a
 export function passing(x, a, W) { const o = Math.max(0, Math.min(x, W) - Math.max(x - a, 0)); return { o, d: x <= 0 || x >= W + a ? 0 : (x < W ? 1 : 0) - (x > a ? 1 : 0) }; }
 /** 자기장에 수직인 위치에서 돌기 시작한 코일의 자속 쇄교와 기전력 */
 export const dynamo = (N, B, A, f, t) => { const w = 2 * Math.PI * f; return { l: N * B * A * Math.cos(w * t), e: N * B * A * w * Math.sin(w * t), e0: N * B * A * w }; };
+
+/** 정지한 핵(전하 Ze)에 산란되는 알파 입자. E는 MeV, b(빗겨 난 거리)는 fm. 길이는 모두 fm */
+export function scatter(E, Z, b) {
+  const d = (8.99e9 * 2 * Z * 1.6e-19) / (E * 1e6) * 1e15, ec = Math.sqrt(1 + (4 * b * b) / (d * d)), th = Math.acos(1 / ec), p = (2 * b * b) / d;
+  return { d, phi: Math.PI - 2 * th, rmin: d / 2 + Math.hypot(d / 2, b), ec, th, r: (a) => p / (ec * Math.cos(a) - 1) };
+}
+/** 수소 원자의 준위(eV)와 두 준위 사이의 전이. 파장은 nm */
+export const hyd = (n) => -13.6 / (n * n);
+export const jump = (a, b) => { const E = Math.abs(a - b); return { E, lam: 1240 / E }; };
