@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot, pair, cell, shm, shmE, wave, snell, slits, orders, harmonic, forced, damped, doppler, atwood, ramp, pull, settle, hit, glance, squash, drive, SHAPES, rollDown, unwind, spin, gam, boost, addv, GME, REA, kepler, orbit, rise, conic, eField, zeroPoint, wireB, crossed, cross3, passing, dynamo, scatter, hyd, jump, compton, deBroglie, binding, alphaQ, decayLaw } from '../src/physics.js';
+import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot, pair, cell, shm, shmE, wave, snell, slits, orders, harmonic, forced, damped, doppler, atwood, ramp, pull, settle, hit, glance, squash, drive, SHAPES, rollDown, unwind, spin, gam, boost, addv, GME, REA, kepler, orbit, rise, conic, eField, zeroPoint, wireB, crossed, cross3, passing, dynamo, scatter, hyd, jump, compton, deBroglie, binding, alphaQ, decayLaw, headOn, hits, station } from '../src/physics.js';
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
 test('등가속도 운동: v² = u² + 2as', () => { for (const [u, a, t] of [[5, -2, 4], [-8, 1.5, 6], [0, 3, 2]]) { const r = suvat(u, a, t); near(r.v ** 2, u * u + 2 * a * r.s, 1e-9); } assert.equal(suvat(5, -2, 2).turn, null); near(suvat(5, -2, 4).turn, 2.5, 1e-12); assert.equal(suvat(5, 0, 4).turn, null); });
@@ -51,4 +51,6 @@ test('드브로이 파장: 500 V 전자는 55 pm, 전압 4배면 절반', () => 
 test('결합 에너지: 구리-63, 납-208, 헬륨-4의 알려진 값', () => { near(binding(29, 63, 62.929597).e, 8.752, 0.002); near(binding(82, 208, 207.976652).e, 7.868, 0.002); near(binding(2, 4, 4.002603).e, 7.074, 0.002); near(binding(26, 56, 55.934936).e, 8.79, 0.002); });
 test('알파 붕괴: 에너지의 합과 운동량 보존, Po-210은 5.3 MeV', () => { const r = alphaQ(210, 209.982874, 205.974465); near(r.a, 5.3, 0.01); near(r.a + r.r, r.Q, 1e-12); near(2 * 4 * r.a, 2 * 206 * r.r, 1e-9); });
 test('붕괴 법칙: 한 반감기 뒤 절반, 책의 P-32', () => { const d = decayLaw(14.3 * 86400, 2e-3, 32); near(d.l * 1e7, 5.61, 0.01); near(d.at(14.3 * 86400) / d.A0, 0.5, 1e-12); near(d.A0 / 1e13, 2.11, 0.01); });
+test('감속재: 정면 충돌의 속도로 구한 값과 같고, 탄소는 약 50번', () => { for (const M of [1, 2, 12]) near(headOn(M), 1 - ((M - 1) / (M + 1)) ** 2, 1e-12); assert.equal(hits(12, 1, 1e-8), 56); assert.equal(hits(1, 1e6, 0.025), 1); });
+test('발전소: 1.3 GW, 효율 0.30, 173 MeV이면 하루 약 5.3 kg', () => near(station(1.3e9, 0.3, 173).m, 5.27, 0.05));
 test('시뮬레이션 이름이 파일 사이에서 겹치지 않는다', async () => { const { readFileSync, readdirSync } = await import('node:fs'), seen = {}; for (const f of readdirSync('src').filter((x) => /^sims/.test(x))) for (const [, k] of readFileSync(`src/${f}`, 'utf8').matchAll(/^  (\w+): \{$/gm)) { assert.equal(seen[k], undefined, `${k}: ${seen[k]}, ${f}`); seen[k] = f; } assert.ok(Object.keys(seen).length > 60); });

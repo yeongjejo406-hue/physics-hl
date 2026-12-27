@@ -202,3 +202,10 @@ export function binding(Z, A, M) { const d = Z * 1.007825 + (A - Z) * 1.008665 -
 export function alphaQ(A, M, m) { const d = M - m - 4.002603, Q = d * 931.5; return { d, Q, a: (Q * (A - 4)) / A, r: (Q * 4) / A }; }
 /** 붕괴 법칙. 반감기 T(s), 질량 m(g), 핵자수 A */
 export function decayLaw(T, m, A) { const l = Math.LN2 / T, N = (m / A) * 6.02e23; return { l, N, A0: l * N, at: (t) => l * N * Math.exp(-l * t) }; }
+
+/** 중성자(1 u)가 질량 M(u)인 멈춘 핵과 정면으로 탄성 충돌할 때 잃는 에너지의 비율 */
+export const headOn = (M) => (4 * M) / (1 + M) ** 2;
+/** 에너지를 E0에서 E로 줄이는 데 필요한 정면 충돌 횟수 */
+export const hits = (M, E0, E) => { const r = 1 - headOn(M); return r < 1e-6 ? 1 : Math.ceil(Math.log(E / E0) / Math.log(r) - 1e-9); };
+/** 발전소. P 전기 출력(W), eff 효율, Q 핵분열 하나의 에너지(MeV), A 핵자수. 1초의 핵분열 수와 하루에 쓰는 질량(kg) */
+export function station(P, eff, Q, A = 235) { const heat = P / eff, n = heat / (Q * 1.6e-13); return { heat, n, m: (n * 86400 * A) / 6.02e23 / 1000 }; }
