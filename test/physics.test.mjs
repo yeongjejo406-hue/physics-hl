@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG } from '../src/physics.js';
+import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot } from '../src/physics.js';
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
 test('등가속도 운동: v² = u² + 2as', () => { for (const [u, a, t] of [[5, -2, 4], [-8, 1.5, 6], [0, 3, 2]]) { const r = suvat(u, a, t); near(r.v ** 2, u * u + 2 * a * r.s, 1e-9); } assert.equal(suvat(5, -2, 2).turn, null); near(suvat(5, -2, 4).turn, 2.5, 1e-12); assert.equal(suvat(5, 0, 4).turn, null); });
@@ -14,3 +14,6 @@ test('흑체: 봉우리는 빈의 법칙, 넓이는 T⁴', () => { const peak = 
 test('에너지 균형: 지구의 값', () => { near(balance(0.3, 0.39), 288, 0.6); near(balance(0.3, 0), 254.5, 0.6); near(balance(0.3, 0, 2) / balance(0.3, 0), Math.SQRT1_2, 1e-9); });
 test('기체의 상태 변화는 PV = nRT를 지킨다', () => { for (const m of ['0', '1', '2']) { const r = gasStep(1.5, 0.03, 300, 1.75, m); near(r.P2 * r.V2, 1.5 * RG * r.T2, 1e-6); if (m === '1') near(r.P, r.P2, 1e-6); } });
 test('맥스웰 분포: 넓이 1, 제곱 평균이 rms²', () => { let a = 0, b = 0; for (let v = 0.5; v < 6000; v++) { const p = maxwell(v, 400, 0.02); a += p; b += p * v * v; } near(a, 1, 1e-4); near(Math.sqrt(b), vrms(400, 0.02), 0.1); });
+
+test('네 과정: 제1법칙과 상태 방정식, 일은 넓이와 같다', () => { for (const m of ['0', '1', '2', '3']) { const r = proc(0.5, 0.01, 300, 2, m); near(r.Q, r.U + r.W, 1e-9); near(r.P2 * r.V2, 0.5 * RG * r.T2, 1e-9); if (m === '3') continue; let a = 0; const N = 20000, h = 0.01 / N; for (let i = 0; i < N; i++) { const v = 0.01 + (i + 0.5) * h; a += h * r.P * (m === '2' ? 1 : (0.01 / v) ** (m === '0' ? 1 : 5 / 3)); } near(a, r.W, 1e-3); } });
+test('카르노 순환이 닫히고 넓이가 효율과 맞는다', () => { const [A, B, C, D] = carnot(600, 300, 2), nR = 1 / 600; for (const p of [A, B, C, D]) near(p[0] * p[1], nR * p[2], 1e-12); near(B[1] * B[0] ** (5 / 3), C[1] * C[0] ** (5 / 3), 1e-12); near(D[1] * D[0] ** (5 / 3), A[1] * A[0] ** (5 / 3), 1e-12); const Qh = nR * 600 * Math.log(2), Qc = nR * 300 * Math.log(C[0] / D[0]); near(1 - Qc / Qh, 0.5, 1e-12); });

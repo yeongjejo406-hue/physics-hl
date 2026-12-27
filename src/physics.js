@@ -49,3 +49,11 @@ export function gasStep(n, V, T, x, m) { const P = (n * RG * T) / V, V2 = m === 
 /** 맥스웰 속력 분포(확률 밀도, s m⁻¹). M은 kg mol⁻¹ */
 export const maxwell = (v, T, M) => { const a = M / (2 * RG * T); return 4 * Math.PI * (a / Math.PI) ** 1.5 * v * v * Math.exp(-a * v * v); };
 export const vrms = (T, M) => Math.sqrt((3 * RG * T) / M);
+
+/** 단원자 이상기체의 한 과정. m: '0' 등온, '1' 단열, '2' 등압, '3' 등적. x는 부피(등적은 압력)의 배율. W는 기체가 한 일 */
+export function process(n, V, T, x, m) {
+  const T2 = m === '0' ? T : m === '1' ? T * x ** (-2 / 3) : T * x, V2 = m === '3' ? V : V * x, U = 1.5 * n * RG * (T2 - T), W = m === '0' ? n * RG * T * Math.log(x) : m === '1' ? -U : m === '2' ? n * RG * (T2 - T) : 0;
+  return { P: (n * RG * T) / V, P2: (n * RG * T2) / V2, V2, T2, U, W, Q: m === '1' ? 0 : U + W };
+}
+/** 카르노 순환의 꼭짓점 [부피, 압력, 온도] (A의 부피와 압력이 1). 등온 팽창 비 r */
+export function carnot(Th, Tc, r = 2) { const k = (Th / Tc) ** 1.5, c = Tc / Th; return [[1, 1, Th], [r, 1 / r, Th], [r * k, c / (r * k), Tc], [k, c / k, Tc]]; }

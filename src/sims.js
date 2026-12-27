@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -104,7 +104,42 @@ export const SIMS = {
     before: (q, W, F) => mbPlot(q, 0, F, false), dur: () => 3.5, draw: (q, t, W, T, m, F) => mbPlot(q, t / T, F, true),
     see: '빨간 선 아래의 넓이는 언제나 1이다. 분포가 넓어지면 봉우리는 낮아진다. 세로 점선이 rms 속력이고, 봉우리보다 오른쪽에 있다.',
   },
+  proc: {
+    t: '제1법칙과 네 과정', d: '단원자 이상기체다. 부피(등적은 압력)를 배율만큼 바꿀 때 온도, 일, 열의 부호와 크기를 예측한다. W는 기체가 한 일이다.',
+    p: { n: ['기체의 양', 'mol', 0.1, 1, 0.1], V: ['처음 부피', 'L', 2, 20, 1], T: ['처음 온도', 'K', 200, 600, 20], x: ['배율', '배', 0.5, 2.5, 0.25] }, modes: [['0', '등온'], ['1', '단열'], ['2', '등압'], ['3', '등적']],
+    fresh: () => ({ n: rng(0.1, 0.8, 0.1), V: rng(4, 16), T: rng(260, 500, 20), x: pick([0.5, 0.75, 1.5, 2, 2.5]) }),
+    ask: (q, m) => {
+      const r = process(q.n, q.V / 1000, q.T, q.x, m), x = f(q.x, 2), sg = (v) => (Math.abs(v) < 1e-9 ? '0이다' : v > 0 ? '들어온다' : '나간다');
+      return [{ l: '나중 온도', u: 'K', v: r.T2, tol: 4, s: m === '0' ? '온도가 일정하다.' : m === '1' ? `$TV^{2/3}$이 일정하다. $T_2=${q.T}\\times${x}^{-2/3}$` : `$T_2=${x}\\times${q.T}$` },
+        { l: '내부 에너지 변화 ΔU', u: 'J', v: r.U, tol: Math.max(2, Math.abs(r.U) * 0.03), s: `$\\Delta U=\\tfrac32nR\\Delta T=1.5\\times${f(q.n)}\\times8.31\\times(${f(r.T2 - q.T, 0)})$` },
+        { l: '기체가 한 일 W', u: 'J', v: r.W, tol: Math.max(2, Math.abs(r.W) * (m === '0' ? 0.12 : 0.03)), s: m === '0' ? '색칠한 넓이다. 곡선이므로 칸을 세어 어림한다. (교과서 범위 밖의 식 $nRT\\ln\\frac{V_2}{V_1}$로 계산했다)' : m === '1' ? '$Q=0$이므로 $W=-\\Delta U$다.' : m === '2' ? `$W=P\\Delta V=${f(r.P / 1000)}\\times10^3\\times(${f(q.V * (q.x - 1))})\\times10^{-3}$` : '부피가 일정하므로 $0$이다.' },
+        { l: '열의 방향', o: ['들어온다', '0이다', '나간다'], v: sg(r.Q), s: `$Q=\\Delta U+W=${f(r.Q, 0)}\\,\\mathrm J$` }];
+    },
+    before: (q, W, F, m) => procPlot(q, 0, F, false, m), dur: () => 4, draw: (q, t, W, T, m, F) => procPlot(q, t / T, F, true, m),
+    see: (m) => ({ 0: '점이 등온선(회색 점선)을 따라간다. 내부 에너지가 변하지 않으므로 받은 열이 모두 일이 된다.', 1: '점이 등온선보다 가파르게 움직이며 다른 등온선으로 건너간다. 열이 없으므로 일한 만큼 내부 에너지가 변한다.', 2: '넓이가 직사각형이다. 받은 열의 5분의 3이 내부 에너지, 5분의 2가 일이 된다.', 3: '연직으로 움직이므로 넓이가 없다. 받은 열이 모두 내부 에너지가 된다.' })[m],
+  },
+  carnot: {
+    t: '카르노 순환', d: '두 열원의 온도와 한 순환의 열로 효율과 일을 예측한다. 온도는 섭씨로 주어진다.',
+    p: { h: ['뜨거운 열원', '°C', 100, 500, 20], c: ['차가운 열원', '°C', -20, 80, 5], Q: ['한 순환의 열', 'J', 100, 2000, 100] }, modes: [['0', '열기관'], ['1', '냉장고']],
+    fresh: () => ({ h: rng(120, 420, 20), c: rng(-10, 60, 5), Q: rng(200, 1500, 100) }),
+    ask: (q, m) => {
+      const h = q.h + 273, c = q.c + 273, e = 1 - c / h;
+      return m === '0' ? [{ l: '효율', u: '', v: e, tol: 0.01, s: `$\\eta=1-\\dfrac{${c}}{${h}}$` }, { l: '한 순환의 일 (받은 열은 위의 값)', u: 'J', v: q.Q * e, tol: q.Q * 0.015, s: `$W=\\eta Q_h=${f(e, 3)}\\times${q.Q}$` }, { l: '버리는 열', u: 'J', v: q.Q * (1 - e), tol: q.Q * 0.015, s: '$Q_c=Q_h-W$' }]
+        : [{ l: '뜨거운 쪽에 주는 열 (차가운 쪽에서 빼낸 열은 위의 값)', u: 'J', v: (q.Q * h) / c, tol: q.Q * 0.02, s: `$Q_h=Q_c\\dfrac{T_h}{T_c}=${q.Q}\\times\\dfrac{${h}}{${c}}$` }, { l: '필요한 일', u: 'J', v: q.Q * (h / c - 1), tol: q.Q * 0.02, s: '$W=Q_h-Q_c$' }, { l: '순환의 방향', o: ['시계 방향', '시계 반대 방향'], v: '시계 반대 방향', s: '낮은 온도에서 팽창하고 높은 온도에서 압축하므로 알짜일이 음수다.' }];
+    },
+    before: (q, W, F, m) => carnotPlot(q, 0, F, false, m), dur: () => 6, draw: (q, t, W, T, m, F) => carnotPlot(q, t / T, F, true, m),
+    see: '붉은 선은 뜨거운 쪽 등온 과정, 파란 선은 차가운 쪽 등온 과정이다. 열은 이 두 구간에서만 드나든다. 회색 선은 단열 과정이다. 온도 차가 클수록 고리의 넓이가 커진다.',
+  },
 };
+function procPlot(q, k, w, show, m) {
+  const V = q.V, r = process(q.n, V / 1000, q.T, q.x, m), P1 = r.P / 1000, P = (v, T) => (q.n * 8.31 * T) / v, Vm = Math.max(V, show ? r.V2 * 1000 : V * 1.6) * 1.25, Pm = Math.max(P1, show ? r.P2 / 1000 : P1 * 1.4) * 1.25, pt = (y) => (m === '3' ? [V, P1 * y] : [V * y, P1 * (m === '0' ? 1 / y : m === '1' ? y ** (-5 / 3) : 1)]);
+  const iso = (T) => Array.from({ length: 80 }, (_, i) => Vm * (0.05 + (0.95 * i) / 79)).map((v) => [v, P(v, T)]).filter((p) => p[1] <= Pm), way = Array.from({ length: 41 }, (_, i) => pt(1 + ((q.x - 1) * k * i) / 40)), e = way.at(-1);
+  return frame({ xr: [0, Vm], yr: [0, Pm], xl: '부피 / L', yl: '압력 / kPa', w, h: 310 }, (x, y) => (show && m !== '3' && k > 0 ? `<path class="${q.x > 1 ? 'pos' : 'neg'}" d="${path([[V, 0], ...way, [e[0], 0]], x, y)}Z"/>` : '') + `<path class="gh" d="${path(iso(q.T), x, y)}"/>` + (show && m !== '0' ? `<path class="gh" d="${path(iso(r.T2), x, y)}"/>` : '') + (show ? `<path class="cv" d="${path(way, x, y)}"/>` : '') + `<circle class="pt" cx="${x(V)}" cy="${y(P1)}" r="4"/><circle class="dt" cx="${x(e[0])}" cy="${y(e[1])}" r="5"/>`);
+}
+function carnotPlot(q, k, w, show, m) {
+  const [A, B, C, D] = carnot(q.h + 273, q.c + 273, 2), seg = ([v, p], [u], g) => Array.from({ length: 31 }, (_, i) => v + ((u - v) * i) / 30).map((z) => [z, p * (v / z) ** g]), S = [seg(A, B, 1), seg(B, C, 5 / 3), seg(C, D, 1), seg(D, A, 5 / 3)], all = S.flat(), lp = m === '0' ? all : all.slice().reverse(), e = lp[Math.min(lp.length - 1, Math.round(k * (lp.length - 1)))];
+  return frame({ xr: [0, C[0] * 1.1], yr: [0, 1.15], xl: '부피 (상대값)', yl: '압력 (상대값)', w, h: 310 }, (x, y) => (show ? `<path class="${m === '0' ? 'pos' : 'neg'}" d="${path(all, x, y)}Z"/>` : '') + `<path class="gh" d="${path(S[1], x, y)}"/><path class="gh" d="${path(S[3], x, y)}"/><path class="cv" d="${path(S[0], x, y)}"/><path class="c2" d="${path(S[2], x, y)}"/>` + [A, B, C, D].map((p, i) => `<text class="tx" x="${x(p[0]) + 7}" y="${y(p[1]) - 7}">${'ABCD'[i]}</text>`).join('') + (show ? `<circle class="dt" cx="${x(e[0])}" cy="${y(e[1])}" r="5"/>` : ''));
+}
 function mixPlot(q, k, w, show) { const A = (q.m / 1000) * q.c, B = (q.w / 1000) * 4200, T = mix(A, q.T, B, q.u), g = Array.from({ length: 61 }, (_, i) => i / 60).filter((z) => z <= k + 1e-9), e = (z) => Math.exp(-5 * z); return frame({ xr: [0, 1], yr: pad(Math.min(0, q.u), q.T), xl: '시간 (상대값)', yl: '온도 / °C', w, h: 290 }, (x, y) => (show ? `<path class="cv" d="${path(g.map((z) => [z, T + (q.T - T) * e(z)]), x, y)}"/><path class="c2" d="${path(g.map((z) => [z, T + (q.u - T) * e(z)]), x, y)}"/>` : '') + `<circle class="dt" cx="${x(0)}" cy="${y(q.T)}" r="5"/><circle class="dt" cx="${x(0)}" cy="${y(q.u)}" r="5"/>`); }
 function icePlot(q, k, w, show) {
   const mw = q.w / 1000, mi = q.m / 1000, r = iceMix(mw, q.u, mi, q.i), E = mw * ICE.cw * (q.u - r.T), warm = mi * ICE.ci * -q.i, melt = (mi - r.left) * ICE.L;
