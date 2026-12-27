@@ -73,6 +73,11 @@ def plot(xl, yl, xr, yr, curves, note="", ticks=None):
     return d
 
 
+def fig(b, forces, note=""):
+    """자유 물체도. forces는 (이름, 각도, 길이[, 점선 1]) 목록. 각도는 오른쪽이 0, 위가 90"""
+    return dict(b=b, fb=[list(f) for f in forces], note=note)
+
+
 def dump(topic, meta, path):
     """이미지 크기를 붙여 저장하고 검산 결과를 찍는다."""
     for it in topic["items"]:

@@ -72,7 +72,7 @@ function tSim(T, box, sub) {
 }
 const fTable = (T, hide) => `<div class="fl${hide ? ' hide' : ''}">${T.f.map(([s, n, f, c, b]) => `<div><h3>${n}</h3><button type="button" class="fx" ${hide ? 'aria-label="식 보기"' : 'tabindex="-1"'}>${tex(f, true)}</button><p>${inl(c)}</p><small>${b ? '자료집에 있음' : '자료집에 없음'}</small></div>`).join('')}</div>`;
 const tForm = (T, box) => { box.innerHTML = `<label class="chk"><input type="checkbox" id="hf"> 식 가리기 (이름과 조건만 보고 떠올린 뒤 눌러서 확인)</label><div id="ft">${fTable(T)}</div>`; $('#hf').onchange = (e) => ($('#ft').innerHTML = fTable(T, e.target.checked)); };
-const tSlip = (T, box) => { const G = [...new Set(T.m.map((m) => m[0]))]; box.innerHTML = `${G.map((g) => `<section class="grp"><h2>${g}</h2><ul class="slips">${T.m.filter((m) => m[0] === g).map(([, t, L]) => `<li><p>${inl(t)}</p><p class="refs">${L.map((i) => `<a href="#/p/${T.id}/${i}">${label(i)}</a>`).join('')}</p></li>`).join('')}</ul></section>`).join('')}${T.er?.length ? `<section class="grp"><h2>교과서 오탈자</h2><div class="tw"><table><thead><tr><th scope="col">위치</th><th scope="col">인쇄된 내용</th><th scope="col">바른 내용</th></tr></thead><tbody>${T.er.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></section>` : ''}`; };
+const tSlip = (T, box) => { const G = [...new Set(T.m.map((m) => m[0]))]; box.innerHTML = `${G.map((g) => `<section class="grp"><h2>${g}</h2><ul class="slips">${T.m.filter((m) => m[0] === g).map(([, t, L]) => `<li><p>${inl(t)}</p><p class="refs">${L.map((i) => `<a href="#/p/${T.id}/${i}">${label(i)}</a>`).join('')}</p></li>`).join('')}</ul></section>`).join('')}${T.er?.length ? `<section class="grp"><h2>교과서 오탈자</h2><div class="tw"><table><thead><tr><th scope="col">위치</th><th scope="col">인쇄된 내용</th><th scope="col">바른 내용</th></tr></thead><tbody>${T.er.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${inl(r[1])}</td><td>${inl(r[2])}</td></tr>`).join('')}</tbody></table></div></section>` : ''}`; };
 
 /* ---------- 문제 ---------- */
 let U = {}; // 화면을 떠나면 사라지는 상태: 연 힌트 수, 펼친 단계 수, 해석을 열었는지
@@ -116,7 +116,7 @@ function part(p, a, I) {
   let sol = '';
   if (open) {
     const full = (U.s[p.k] ?? 1) >= p.s.length || p.t === 'text' || p.t === 'sketch';
-    const model = p.t === 'text' ? `<div class="model"><h3>모범 답안</h3><p>${inl(p.ans)}</p></div>` : p.t === 'sketch' ? `<div class="model"><h3>모범 그래프</h3><div class="two">${p.plots.map(answerPlot).join('')}</div></div>` : '';
+    const model = p.t === 'text' ? `<div class="model"><h3>모범 답안</h3><p>${inl(p.ans)}</p></div>` : p.t === 'sketch' ? `<div class="model"><h3>${p.plots[0].fb ? '모범 그림' : '모범 그래프'}</h3><div class="two">${p.plots.map(answerPlot).join('')}</div></div>` : '';
     const keys = p.key ? `<div class="keys"><h3>들어가야 할 내용</h3><ul>${p.key.map((k) => `<li>${inl(k)}</li>`).join('')}</ul></div>` : '';
     const judge = a.w && !a.r ? `<div class="row jd"><span>내 답에 모두 들어 있는가?</span><button type="button" class="btn" data-x="good" data-k="${p.k}">맞음</button><button type="button" class="btn" data-x="bad" data-k="${p.k}">부족함</button></div>` : '';
     sol = `<div class="sol">${model}${keys}${p.s.length ? steps(p) : ''}${full && (p.t === 'num' || p.t === 'mcq') ? `<p class="ans"><span>답</span><b>${esc(p.ans)}</b></p>` : ''}${full && checked(p) ? `<p class="chkd">${esc(checked(p))}</p>` : ''}${judge}</div>`;

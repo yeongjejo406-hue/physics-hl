@@ -3,14 +3,14 @@ import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOL
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
+import { pick, rng, f, pad, arrow } from './simkit.js';
+import { A_SIMS } from './simsA.js';
 
 const memo = new Map(), shoot = (...a) => { const k = a.join(); if (!memo.has(k)) { if (memo.size > 40) memo.clear(); memo.set(k, calc(...a)); } return memo.get(k); };
-const pick = (a) => a[Math.floor(Math.random() * a.length)], rng = (a, b, s = 1) => pick(Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => +(a + i * s).toFixed(3)));
-const f = (v, n = 1) => (Math.abs(v) < 10 ** -n / 2 ? 0 : v).toFixed(n).replace('-', '−');
-const pad = (a, b) => { const d = (b - a || 1) * 0.08; return [a - d, b + d]; };
 const at = (P, t) => { let i = Math.min(P.length - 1, Math.max(0, Math.round((t / P[P.length - 1][0]) * (P.length - 1)))); return P[i]; };
 
 export const SIMS = {
+  ...A_SIMS,
   suvat: {
     t: '등가속도 운동', d: '처음 속도와 가속도만 보고 나중 속도, 변위, 방향이 바뀌는지를 예측한다.',
     p: { u: ['처음 속도 u', 'm s⁻¹', -10, 10, 1], a: ['가속도 a', 'm s⁻²', -4, 4, 0.5], T: ['시간 t', 's', 2, 8, 1] },
@@ -355,7 +355,6 @@ function bbPlot(q, k, w, show) {
   const N = 150, g = Array.from({ length: N + 1 }, (_, i) => 60 + (i / N) * 2440), S = (T) => g.map((l) => [l, planck(l, T)]), now = q.a + (q.b - q.a) * k, m = Math.max(planck(2.9e6 / q.a, q.a), show ? planck(2.9e6 / q.b, q.b) : 0) * 1.08, C = [['400', '450', '#6a3fd1'], ['450', '500', '#2368e0'], ['500', '570', '#1f9d55'], ['570', '590', '#e2c21c'], ['590', '620', '#e8871e'], ['620', '700', '#d23b2a']];
   return frame({ xr: [0, 2500], yr: [0, 1], xl: '파장 / nm', yl: '세기 (상대값)', w, h: 300 }, (x, y) => C.map(([a, b, c]) => `<rect x="${x(+a)}" y="${y(1)}" width="${x(+b) - x(+a)}" height="${y(0) - y(1)}" fill="${c}" opacity=".16"/>`).join('') + `<path class="c2" d="${path(S(q.a).map(([l, v]) => [l, v / m]), x, y)}"/>` + (show ? `<path class="cv" d="${path(S(now).map(([l, v]) => [l, v / m]), x, y)}"/><circle class="dt" cx="${x(2.9e6 / now)}" cy="${y(planck(2.9e6 / now, now) / m)}" r="5"/>` : ''));
 }
-const arrow = (x1, y1, x2, y2) => { const d = Math.hypot(x2 - x1, y2 - y1); if (d < 4) return ''; const a = Math.atan2(y2 - y1, x2 - x1), h = 8, q = (s) => `${x2 - h * Math.cos(a + s)} ${y2 - h * Math.sin(a + s)}`; return `<path class="ar" d="M${x1} ${y1}L${x2} ${y2}M${q(0.45)}L${x2} ${y2}L${q(-0.45)}"/>`; };
 function track(xr, x, v, vmax) { const w = 640, X = (z) => 104 + ((z - xr[0]) / (xr[1] - xr[0])) * (w - 208), px = X(x), L = (v / vmax) * 90; return `<svg class="plot trk" viewBox="0 0 ${w} 64" role="img" aria-label="직선 위의 물체"><path class="axl" d="M12 46H${w - 12}M${X(0)} 40V52"/><circle class="dt" cx="${px}" cy="37" r="8"/>${arrow(px, 18, px + L, 18)}</svg>`; }
 function vtPlot(q, z, W, show) {
   const v = q.pts.map((p) => p[1]), end = q.pts.at(-1)[0], yr = [Math.min(-2, ...v) - 1, Math.max(2, ...v) + 1];

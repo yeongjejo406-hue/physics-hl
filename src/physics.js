@@ -101,3 +101,25 @@ export function damped(z, a) {
 export function doppler(f, v, u, who) {
   return who === '0' ? { f: (f * v) / (v - u), lam: (v - u) / f } : { f: (f * (v + u)) / v, lam: v / f };
 }
+
+/** 도르래로 이은 두 물체. a는 m1이 내려가는 쪽이 양 */
+export const atwood = (m1, m2, g = 9.8) => ({ a: ((m1 - m2) * g) / (m1 + m2), T: (2 * m1 * m2 * g) / (m1 + m2) });
+/** 빗면에 가만히 놓은 물체. 각은 ° */
+export function ramp(m, deg, ms, md, g = 9.8) {
+  const q = (deg * Math.PI) / 180, N = m * g * Math.cos(q), P = m * g * Math.sin(q), go = Math.tan(q) > ms;
+  return { N, P, go, F: go ? md * N : P, a: go ? g * (Math.sin(q) - md * Math.cos(q)) : 0 };
+}
+/** 수평면에서 힘 P로 당기는 물체의 마찰 */
+export function pull(m, P, ms, md, g = 9.8) { const max = ms * m * g, go = P > max, F = go ? md * m * g : P; return { max, go, F, a: (P - F) / m }; }
+/** 점성 유체 속의 공. 스토크스 항력만 넣은 종단 속도(아래가 양)와 시간 상수 */
+export const settle = (r, rs, rf, eta, g = 9.8) => ({ v: (2 * r * r * (rs - rf) * g) / (9 * eta), tau: (2 * r * r * rs) / (9 * eta) });
+/** 일직선 충돌. e = 0이면 붙고 1이면 탄성 */
+export function hit(m1, m2, u1, u2, e) {
+  const V = (m1 * u1 + m2 * u2) / (m1 + m2), d = (e * (u1 - u2)) / (m1 + m2), v1 = V - m2 * d, v2 = V + m1 * d, k = (a, b) => (m1 * a * a + m2 * b * b) / 2;
+  return { v1, v2, V, K0: k(u1, u2), K1: k(v1, v2) };
+}
+/** 정지한 표적과의 2차원 탄성 충돌. 표적이 튀어 나가는 각 deg는 처음 방향에서 잰다 */
+export function glance(m1, m2, u, deg) {
+  const q = (deg * Math.PI) / 180, v2 = (2 * m1 * u * Math.cos(q)) / (m1 + m2), x = u - (m2 / m1) * v2 * Math.cos(q), y = (m2 / m1) * v2 * Math.sin(q);
+  return { v2, x, y, v1: Math.hypot(x, y), a: (Math.atan2(y, x) * 180) / Math.PI };
+}
