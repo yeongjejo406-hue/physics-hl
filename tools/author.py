@@ -89,6 +89,16 @@ def flow(name, parts, u="", note=""):
     return dict(i=name, sk=[list(p) for p in parts], u=u, note=note)
 
 
+def body(b, w, h, lines, arrows, circles=(), texts=(), note=""):
+    """크기가 있는 물체의 힘 그림(화면 좌표). lines (x1,y1,x2,y2[,점선]), arrows (x,y,dx,dy,이름[,점선[,이름표 (x,y,anchor)]]), circles (x,y,r)"""
+    return dict(b=b, dr=dict(w=w, h=h, l=[list(v) for v in lines], a=[list(v) for v in arrows], c=[list(v) for v in circles], t=[list(v) for v in texts]), note=note)
+
+
+def ring(parts, note=""):
+    """원그래프. parts는 (이름, 양) 목록"""
+    return dict(pie=[[n, float(f"{v:.5g}")] for n, v in parts], note=note)
+
+
 def dump(topic, meta, path):
     """이미지 크기를 붙여 저장하고 검산 결과를 찍는다."""
     for it in topic["items"]:

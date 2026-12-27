@@ -1,7 +1,7 @@
 // 단원 A의 예측 모드 시뮬레이션
 import { frame, path, sankey } from './plot.js';
 import { pick, rng, f, pad, vec, svg, line, txt, ease } from './simkit.js';
-import { atwood, ramp, pull, settle, hit, glance, squash, drive } from './physics.js';
+import { atwood, ramp, pull, settle, hit, glance, squash, drive, SHAPES, rollDown, unwind, spin } from './physics.js';
 const G = 9.8, R = Math.PI / 180, box = (x, y, w, h, c = 'res') => `<rect class="${c}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3"/>`, dot = (x, y, r = 6) => `<circle class="dt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/>`;
 const span = (n, b = 1) => Array.from({ length: n + 1 }, (_, i) => (i / n) * b);
 
@@ -141,6 +141,61 @@ export const A_SIMS = {
     draw: (q) => { const A = (q.E * (100 - q.a)) / 100, B = (q.E * q.a * (100 - q.b)) / 1e4; return sankey({ i: '공급', u: ' kJ', sk: [['쓸모 있는 출력', +(q.E - A - B).toFixed(1)], ['첫 단계의 손실', +A.toFixed(1)], ['둘째 단계의 손실', +B.toFixed(1)]] }); },
     see: '화살표의 너비가 에너지의 양에 비례한다. 단계가 늘어날수록 전체 효율은 가장 낮은 단계의 효율보다도 작아진다.',
   },
+  rkin: {
+    t: '일정하게 가속하는 회전', d: '바퀴의 처음 각속도와 각가속도를 보고 나중 각속도와 돈 바퀴 수를 예측한다. 반시계 방향이 양이다.',
+    p: { w: ['처음 각속도', 'rad s⁻¹', 0, 40, 2], a: ['각가속도', 'rad s⁻²', -5, 5, 0.5], t: ['시간', 's', 2, 10, 1] },
+    fresh: () => { let q; do q = { w: rng(0, 40, 2), a: rng(-5, 5, 0.5), t: rng(2, 10) }; while (!q.a || q.w + q.a * q.t < 0 || !(q.w || q.a > 0)); return q; },
+    ask(q) { const e = q.w + q.a * q.t, th = q.w * q.t + 0.5 * q.a * q.t ** 2; return [{ l: '나중 각속도', u: 'rad s⁻¹', v: e, tol: 0.5, s: `$\\omega_f=\\omega_i+\\alpha t=${q.w}+(${f(q.a)})\\times${q.t}$` }, { l: '각변위', u: 'rad', v: th, tol: 3, s: `$\\theta=\\omega_it+\\tfrac12\\alpha t^2$. 각속도–시간 그래프의 넓이다.` }, { l: '돈 바퀴 수', u: '바퀴', v: th / (2 * Math.PI), tol: 0.5, s: `$\\dfrac{${f(th, 0)}}{2\\pi}$` }]; },
+    before: (q, W) => rkinFig(q, 0, W, false), dur: (q) => q.t, draw: (q, t, W) => rkinFig(q, t / q.t, W, true),
+    see: '등가속도 직선 운동의 식에서 s, u, v, a를 θ, ω, ω, α로 바꾼 것과 같다. 색칠한 넓이가 돈 각이다.',
+  },
+  inert: {
+    t: '관성모멘트와 각가속도', d: '모양과 질량, 크기를 보고 관성모멘트와, 정해진 토크를 받을 때의 각가속도를 예측한다. 막대는 길이를 뜻한다.',
+    p: { m: ['질량', 'kg', 0.5, 10, 0.5], R: ['반지름 또는 길이', 'm', 0.1, 1.2, 0.05], T: ['토크', 'N m', 0.5, 10, 0.5] }, modes: SHAPES.map((s, i) => [String(i), s[0]]),
+    fresh: () => ({ m: rng(0.5, 10, 0.5), R: rng(0.2, 1.2, 0.05), T: rng(0.5, 10, 0.5) }),
+    ask(q, m) { const k = SHAPES[+m][1], I = k * q.m * q.R ** 2, K = ['mR^2', '\\tfrac12mR^2', '\\tfrac25mR^2', '\\tfrac23mR^2', '\\tfrac1{12}mL^2', '\\tfrac13mL^2'][+m]; return [{ l: '관성모멘트', u: 'kg m²', v: I, tol: I * 0.03, s: `$I=${K}$에 $${f(q.m)}$, $${f(q.R, 2)}$를 넣는다. 결과는 $${f(I, 3)}$이다.` }, { l: '각가속도', u: 'rad s⁻²', v: q.T / I, tol: (q.T / I) * 0.03, s: `$\\alpha=\\dfrac\\tau I=\\dfrac{${f(q.T)}}{${f(I, 3)}}$` }, { l: '질량은 그대로 두고 크기를 2배로 하면 관성모멘트는', o: ['2배', '4배', '8배'], v: '4배', s: '$I$는 축에서 떨어진 거리의 제곱에 비례한다.' }]; },
+    before: (q, W, w, m) => inertFig(q, 0, w, m, false), dur: () => 4, draw: (q, t, W, T, m, w) => inertFig(q, t / T, w, m, true),
+    see: '질량이 같아도 축에서 멀리 있을수록 관성모멘트가 크고, 같은 토크에서 각가속도가 작다. 막대는 축을 끝으로 옮기면 4배가 된다.',
+  },
+  beam: {
+    t: '토크의 평형', d: '받침점 양쪽에 물체를 매단 가벼운 막대가 수평으로 평형을 이룬다. 오른쪽 물체의 질량과 받침점이 받는 힘을 예측한다.',
+    p: { a: ['왼쪽 물체의 질량', 'kg', 0.5, 5, 0.5], x: ['왼쪽 거리', 'cm', 10, 100, 5], y: ['오른쪽 거리', 'cm', 10, 100, 5] },
+    fresh: () => ({ a: rng(0.5, 5, 0.5), x: rng(20, 100, 5), y: rng(20, 100, 5) }),
+    ask(q) { const b = (q.a * q.x) / q.y; return [{ l: '오른쪽 물체의 질량', u: 'kg', v: b, tol: 0.06, s: `받침점에 대한 토크가 같다: $${f(q.a)}\\times${q.x}=m\\times${q.y}$` }, { l: '받침점이 막대를 미는 힘', u: 'N', v: (q.a + b) * G, tol: 1, s: `연직 방향의 평형: $(${f(q.a)}+${f(b, 2)})\\times9.8$` }, { l: '오른쪽 물체를 받침점에 조금 가까이 옮기면', o: ['왼쪽으로 기운다', '그대로다', '오른쪽으로 기운다'], v: '왼쪽으로 기운다', s: '오른쪽 토크가 줄어들어 왼쪽 토크가 더 커진다.' }]; },
+    before: (q, W, w) => beamFig(q, 0, w, false), dur: () => 2, draw: (q, t, W, T, m, w) => beamFig(q, t / T, w, true),
+    see: '화살표의 길이(힘)에 받침점까지의 거리를 곱한 값이 양쪽에서 같다. 받침점에 작용하는 힘은 그 점에 대한 토크가 0이라 토크 식에 나오지 않는다.',
+  },
+  wrap: {
+    t: '실에 감긴 원통과 추', d: '마찰 없이 도는 속이 찬 원통에 실을 감고 추를 매달아 가만히 놓는다. 추의 가속도와 실의 장력을 예측한다.',
+    p: { M: ['추의 질량', 'kg', 0.2, 5, 0.2], m: ['원통의 질량', 'kg', 0.5, 10, 0.5], h: ['내려간 거리', 'm', 0.5, 3, 0.5] },
+    fresh: () => ({ M: rng(0.2, 4, 0.2), m: rng(0.5, 8, 0.5), h: rng(0.5, 3, 0.5) }),
+    ask(q) { const r = unwind(q.M, q.m, 0.1, q.h); return [{ l: '추의 가속도', u: 'm s⁻²', v: r.a, tol: 0.15, s: `$a=\\dfrac g{1+\\frac I{MR^2}}=\\dfrac{9.8}{1+\\frac{${f(q.m)}}{2\\times${f(q.M)}}}$. 반지름은 지워진다.` }, { l: '실의 장력', u: 'N', v: r.T, tol: 0.4, s: `$T=M(g-a)=${f(q.M)}\\times(9.8-${f(r.a, 2)})$. 무게 $${f(q.M * G)}\\,\\mathrm N$보다 작다.` }, { l: '운동 에너지 가운데 원통의 회전이 차지하는 비율', u: '%', v: (100 * r.Er) / (r.Er + r.Et), tol: 2, s: `$\\dfrac{I/R^2}{M+I/R^2}=\\dfrac{${f(q.m / 2, 2)}}{${f(q.M)}+${f(q.m / 2, 2)}}$` }]; },
+    before: (q, W, w) => wrapFig(q, 0, w, false), dur: () => 3, draw: (q, t, W, T, m, w) => wrapFig(q, t / T, w, true),
+    see: '장력은 0보다 크고 추의 무게보다 작다. 무게와의 차이가 추를, 장력이 원통을 가속시킨다. 추에는 $F=ma$를, 원통에는 $\\tau=I\\alpha$를 쓰고 $a=\\alpha R$로 잇는다.',
+  },
+  skate: {
+    t: '각운동량 보존', d: '외부 토크가 없을 때 관성모멘트가 바뀌면 각속도와 운동 에너지가 어떻게 되는지 예측한다.',
+    p: { I: ['처음 관성모멘트', 'kg m²', 1, 6, 0.2], w: ['처음 각속도', 'rad s⁻¹', 1, 10, 0.5], J: ['나중 관성모멘트', 'kg m²', 0.4, 8, 0.2] }, modes: [['0', '팔을 오므리기'], ['1', '물체가 내려앉기']], byMode: true,
+    fresh: (m) => { const I = rng(2, 6, 0.2); return { I, w: rng(1, 8, 0.5), J: +(m === '1' ? I + rng(0.4, 2, 0.2) : Math.max(0.4, I * pick([0.3, 0.4, 0.5, 0.6]))).toFixed(1) }; },
+    ask(q) { const r = spin(q.I, q.w, q.J), O = ['늘어난다', '같다', '줄어든다']; return [{ l: '나중 각속도', u: 'rad s⁻¹', v: r.w2, tol: 0.1, s: `$I_1\\omega_1=I_2\\omega_2$: $\\dfrac{${f(q.I)}\\times${f(q.w)}}{${f(q.J)}}$` }, { l: '회전 운동 에너지의 변화', u: 'J', v: r.K2 - r.K1, tol: 0.8, s: `$E_k=\\dfrac{L^2}{2I}$이므로 처음 $${f(r.K1)}\\,\\mathrm J$, 나중 $${f(r.K2)}\\,\\mathrm J$` }, { l: '회전 운동 에너지는', o: O, v: O[q.J < q.I ? 0 : q.J > q.I ? 2 : 1], s: q.J < q.I ? '팔을 안쪽으로 당기는 근육이 일을 한다.' : '내려앉은 물체가 함께 돌 때까지 마찰이 에너지를 열로 바꾼다.' }]; },
+    before: (q, W, w, m) => skateFig(q, 0, w, m, false), dur: () => 5, draw: (q, t, W, T, m, w) => skateFig(q, t / T, w, m, true),
+    see: '각운동량 막대는 변하지 않는다. 운동 에너지는 관성모멘트에 반비례하여 바뀐다. 각운동량이 보존된다고 운동 에너지까지 보존되지는 않는다.',
+  },
+  race: {
+    t: '빗면을 구르는 물체의 경주', d: '속이 찬 공, 원통, 고리를 같은 높이에서 가만히 놓아 미끄러지지 않고 굴린다. 도착하는 차례와 바닥에서의 속력을 예측한다.',
+    p: { q: ['빗면의 각', '°', 5, 30, 1], L: ['빗면의 길이', 'm', 0.5, 5, 0.5] },
+    fresh: () => ({ q: rng(5, 30), L: rng(1, 5, 0.5) }),
+    ask(q) { const s = rollDown(0.4, q.q, q.L), h = rollDown(1, q.q, q.L); return [{ l: '가장 먼저 도착하는 것', o: ['공', '원통', '고리', '동시에'], v: '공', s: '$a=\\dfrac{g\\sin\\theta}{1+I/MR^2}$이므로 $I/MR^2$이 가장 작은 공이 가장 빠르다. 질량과 반지름은 관계없다.' }, { l: '바닥에서 공의 속력', u: 'm s⁻¹', v: s.v, tol: 0.1, s: `$\\sqrt{2\\times\\tfrac57\\times9.8\\sin${q.q}^\\circ\\times${f(q.L)}}$` }, { l: '바닥에서 고리의 속력', u: 'm s⁻¹', v: h.v, tol: 0.1, s: `$\\sqrt{2\\times\\tfrac12\\times9.8\\sin${q.q}^\\circ\\times${f(q.L)}}$` }]; },
+    before: (q, W, w) => raceFig(q, 0, w, false), dur: () => 4, draw: (q, t, W, T, m, w) => raceFig(q, t / T, w, true),
+    see: '세 물체의 전체 운동 에너지는 (질량이 같으면) 바닥에서 모두 같다. 고리는 절반을 회전에 쓰고 공은 7분의 2만 쓰므로 공이 더 빠르다.',
+  },
+  taug: {
+    t: '토크–시간 그래프와 각운동량', d: '매번 새로 만들어지는 토크–시간 그래프에서 각충격량과 나중 각속도를 읽는다.', p: null,
+    fresh: () => { const a = rng(1, 3), b = a + rng(1, 4), c = b + rng(1, 3), d = c + 2, T = rng(2, 8, 2), n = pick([0, 0, -2, -4]); return { P: [[0, T], [a, T], [b, 0], [c, n], [d, n]], I: rng(0.2, 2, 0.2), w: rng(0, 6) }; },
+    ask(q) { const J = q.P.slice(1).reduce((s, p, i) => s + ((p[1] + q.P[i][1]) / 2) * (p[0] - q.P[i][0]), 0), up = q.P.slice(1, 3).reduce((s, p, i) => s + ((p[1] + q.P[i][1]) / 2) * (p[0] - q.P[i][0]), 0); return [{ l: '각충격량', u: 'N m s', v: J, tol: 0.8, s: `축 위의 넓이에서 축 아래의 넓이를 뺀다: $${f(up)}-${f(up - J)}$` }, { l: `관성모멘트 ${f(q.I)} kg m², 처음 각속도 ${q.w} rad s⁻¹일 때 나중 각속도`, u: 'rad s⁻¹', v: q.w + J / q.I, tol: 0.4, s: `$\\omega_f=${q.w}+\\dfrac{${f(J)}}{${f(q.I)}}$` }]; },
+    before: (q, W) => taugFig(q, 0, W, false), dur: () => 4, draw: (q, t, W, T) => taugFig(q, t / T, W, true),
+    see: '힘–시간 그래프의 넓이가 운동량의 변화인 것과 같다. 토크가 음수가 되면 각속도가 줄어들고, 토크가 0이면 각속도가 일정하다.',
+  },
 };
 
 function atwFig(q, k, w, show) {
@@ -219,4 +274,38 @@ function sprgFig(q, k, w, m, show) {
   const L = 130, pic = m === '0' ? line([40, 30], [40, 96], [w - 12, 96]) + `<path class="axl" d="${coil(40, 40 + L - s, (a, b) => [a, 74 + b])}"/>` + box(40 + L - s, 52, 44, 44) + (show ? '' : vec(40 + L + 40, 40, -44, 0, '', 'ar')) + txt(w - 14, 30, `${f(q.m)} kg, ${f(q.v)} m s⁻¹, ${q.k} N m⁻¹`, 'end') : line([w * 0.2 - 50, 196], [w * 0.2 + 50, 196]) + `<path class="axl" d="${coil(196, 196 - L + s, (a, b) => [w * 0.2 + b, a])}"/>` + box(w * 0.2 - 22, 196 - L + s - 40, 44, 40) + txt(w - 14, 30, `${f(q.m)} kg, ${f(q.v)} m s⁻¹, ${q.k} N m⁻¹`, 'end');
   const B = [['운동 에너지', K, 'pos'], ['탄성 에너지', El, 'med'], ...(m === '1' ? [['중력이 한 일', Gw, 'neg']] : [])];
   return m === '0' ? svg(w, 190, '수평 용수철을 누르는 물체', pic + (show ? bars(12, 130, w - 24, B, top) + txt(12, 184, `줄어든 길이 ${f(x * 100)} cm`, 'start') : '')) : svg(w, 214, '연직 용수철을 누르는 물체', pic + (show ? bars(w * 0.36, 90, w * 0.64 - 14, B, top) + txt(w * 0.36, 176, `줄어든 길이 ${f(x * 100)} cm`, 'start') : ''));
+}
+
+const wheel = (x, y, r, a, n = 6) => `<circle class="res" cx="${x}" cy="${y}" r="${r}"/>` + Array.from({ length: n }, (_, i) => a + (i * 2 * Math.PI) / n).map((t, i) => `<path class="${i ? 'gh' : 'cv'}" d="M${x} ${y}L${(x + r * Math.cos(t)).toFixed(1)} ${(y - r * Math.sin(t)).toFixed(1)}"/>`).join('');
+function rkinFig(q, k, W, show) {
+  const h = 250, t = q.t * k, w = (z) => q.w + q.a * z, th = q.w * t + 0.5 * q.a * t * t, top = Math.max(q.w, w(q.t), 5) * 1.12;
+  return `<div class="two">${svg(W, h, '도는 바퀴', wheel(W / 2, h / 2 + 6, 90, th) + txt(8, 18, show ? `돈 각 ${f(th)} rad = ${f(th / 2 / Math.PI)}바퀴` : `처음 각속도 ${q.w} rad s⁻¹`, 'start'))}${frame({ xr: [0, q.t], yr: show ? [Math.min(0, w(q.t) * 1.12), top] : [0, Math.max(10, q.w * 1.5)], xl: '시간 / s', yl: '각속도 / rad s⁻¹', w: W, h }, (x, y) => (show ? `<path class="pos" d="${path([[0, 0], [0, q.w], [t, w(t)], [t, 0]], x, y)}Z"/><path class="cv" d="${path([[0, q.w], [q.t, w(q.t)]], x, y)}"/>` : '') + `<circle class="dt" cx="${x(show ? t : 0)}" cy="${y(show ? w(t) : q.w)}" r="5"/>`)}</div>`;
+}
+function inertFig(q, k, w, m, show) {
+  const h = 250, n = +m, s = 40 + 45 * q.R, c = [w / 2, h / 2], I = SHAPES[n][1] * q.m * q.R ** 2, al = q.T / I, a = 9 * Math.min(1.6, Math.max(0.12, al / 60)) * k * k * 2 + 0.3, u = [Math.cos(a), -Math.sin(a)];
+  const P = n >= 4 ? (() => { const L = 2 * s * 0.8, p = n === 4 ? [c[0] - (u[0] * L) / 2, c[1] - (u[1] * L) / 2] : c, e = [p[0] + u[0] * L, p[1] + u[1] * L]; return `<path class="wl" d="M${p.map((z) => z.toFixed(1)).join(' ')}L${e.map((z) => z.toFixed(1)).join(' ')}"/>${dot(c[0], c[1], 6)}`; })() : n === 0 ? `<circle class="wl" cx="${c[0]}" cy="${c[1]}" r="${s}"/><path class="gh" d="M${c[0]} ${c[1]}L${(c[0] + s * u[0]).toFixed(1)} ${(c[1] + s * u[1]).toFixed(1)}"/>${dot(c[0], c[1], 5)}` : `<circle class="${n === 3 ? 'res' : 'pos'}" cx="${c[0]}" cy="${c[1]}" r="${s}"/><circle class="axc" cx="${c[0]}" cy="${c[1]}" r="${s}"/><path class="cv" d="M${c[0]} ${c[1]}L${(c[0] + s * u[0]).toFixed(1)} ${(c[1] + s * u[1]).toFixed(1)}"/>${dot(c[0], c[1], 5)}`;
+  return svg(w, h, `${SHAPES[n][0]}의 회전`, P + txt(12, 20, `${SHAPES[n][0]}, ${f(q.m)} kg, ${f(q.R, 2)} m`, 'start') + txt(12, 40, `토크 ${f(q.T)} N m`, 'start') + (show ? txt(12, h - 12, `I = ${f(I, 3)} kg m², α = ${f(al)} rad s⁻²`, 'start') : ''));
+}
+function beamFig(q, k, w, show) {
+  const h = 270, U = Math.min(1.9, (w * 0.46 - 24) / Math.max(q.x, q.y)), c = w / 2 + ((q.x - q.y) * U) / 2, y0 = 130, b = (q.a * q.x) / q.y, L = 70 / (Math.max(q.a, b) * G), s = (m) => 14 + 9 * Math.cbrt(m), X = c - q.x * U, Y = c + q.y * U, one = (x, m, t) => `<circle class="dt" cx="${x.toFixed(1)}" cy="${y0}" r="${(s(m) / 2).toFixed(1)}"/>` + (show ? vec(x, y0 + 10, 0, m * G * L * k, k > 0.95 ? `${f(m * G)} N` : '', 'ar') : '') + txt(x, y0 - 20, t);
+  return svg(w, h, '받침점 위의 막대', line([X, y0], [Y, y0]) + `<path class="res" d="M${c} ${y0}l16 30h-32Z"/>` + one(X, q.a, `${f(q.a)} kg`) + one(Y, b, show ? `${f(b, 2)} kg` : '? kg') + (show ? vec(c, y0, 0, -Math.min(100, (q.a + b) * G * L * k), k > 0.95 ? `${f((q.a + b) * G)} N` : '', 'fa') : '') + `<path class="gh" d="M${X} 62V48H${c}V48M${c} 48H${Y}V62"/>` + txt((X + c) / 2, 40, `${q.x} cm`) + txt((c + Y) / 2, 40, `${q.y} cm`));
+}
+function wrapFig(q, k, w, show) {
+  const h = 310, r = unwind(q.M, q.m, 0.1, q.h), R = 46, c = [w * 0.42, 66], x = c[0] + R, d = 90 * k * k, s = 24 + 8 * Math.cbrt(q.M), y = 130 + d, L = 44 / (q.M * G), E = q.M * G * q.h * k * k, p = r.Er / (r.Er + r.Et);
+  return svg(w, h, '원통에 감긴 실과 추', wheel(c[0], c[1], R, (-d / R) * 1.0, 5) + line([x, c[1]], [x, y]) + box(x - s / 2, y, s, s) + txt(c[0] - R - 8, c[1] + 4, `${f(q.m)} kg`, 'end') + (show ? vec(x + s / 2 + 12, y + s / 2, 0, q.M * G * L, `${f(q.M * G)} N`, 'ar', 1) + vec(x + s / 2 + 12, y + s / 2, 0, -r.T * L, `${f(r.T)} N`, 'fa', 1) + txt(12, h - 30, `추의 운동 에너지 ${f(E * (1 - p), 2)} J`, 'start') + txt(12, h - 10, `원통의 회전 에너지 ${f(E * p, 2)} J`, 'start') : txt(x + s / 2 + 8, y + s / 2 + 4, `${f(q.M)} kg`, 'start')));
+}
+function skateFig(q, k, w, m, show) {
+  const h = 290, r = spin(q.I, q.w, q.J), z = Math.min(1, Math.max(0, (k - 0.35) / 0.2)), e = ease(z), I = q.I + (q.J - q.I) * (show ? e : 0), om = (q.I * q.w) / I, c = [w * 0.25, 130], D = Math.min(100, w * 0.22), N = 60, dt = (1.1 / N) * k, a = Array.from({ length: N }, (_, i) => { const kk = (k * (i + 0.5)) / N, zz = ease(Math.min(1, Math.max(0, (kk - 0.35) / 0.2))); return (q.I * q.w) / (q.I + (q.J - q.I) * zz); }).reduce((s, v) => s + v * dt * 2.2, 0), l = 26 * Math.sqrt(I / 2) + 8, top = Math.max(q.w, r.w2), Ek = 0.5 * I * om * om, tp = Math.max(r.K1, r.K2);
+  const pic = m === '0' ? `<circle class="gh" cx="${c[0]}" cy="${c[1]}" r="${D.toFixed(1)}"/>` + [0, Math.PI].map((s) => { const p = [c[0] + l * Math.cos(a + s), c[1] - l * Math.sin(a + s)]; return line(c, p) + dot(p[0], p[1], 9); }).join('') + `<circle class="res" cx="${c[0]}" cy="${c[1]}" r="14"/>` : wheel(c[0], c[1], D * 0.92, a, 4) + (() => { const g = show ? z : 0, p = [c[0] + D * 0.58 * Math.cos(a + 0.6), c[1] - D * 0.58 * Math.sin(a + 0.6)]; return `<circle class="dt" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(4 + 8 * g).toFixed(1)}" opacity="${(0.25 + 0.75 * g).toFixed(2)}"/>`; })();
+  const X = w * 0.52, B = (y, n, v, t, u, cl) => txt(X, y, n, 'start') + `<rect class="${cl}" x="${X}" y="${y + 7}" width="${((v / t) * (w - X - 14)).toFixed(1)}" height="14"/>` + txt(w - 14, y, `${f(v)} ${u}`, 'end');
+  return svg(w, h, m === '0' ? '팔을 오므리며 도는 사람' : '도는 원판에 내려앉는 물체', pic + B(40, '관성모멘트', I, Math.max(q.I, q.J), 'kg m²', 'neg') + (show ? B(94, '각속도', om, top, 'rad s⁻¹', 'med') + B(148, '각운동량', r.L, r.L * 1.02, 'kg m² s⁻¹', 'pos') + B(202, '운동 에너지', Ek, tp, 'J', 'pos') : B(94, '각속도', q.w, q.w * 1.6, 'rad s⁻¹', 'med')));
+}
+function raceFig(q, k, w, show) {
+  const h = 300, a = q.q * R, S = [[0.4, '공'], [0.5, '원통'], [1, '고리']], T = rollDown(1, q.q, q.L).t, t = k * T, x0 = 74, B = Math.min(w - x0 - 40, 70 / Math.tan(a)), H = B * Math.tan(a), Z = Math.hypot(B, H), r = 11;
+  return svg(w, h, '빗면을 구르는 세 물체', S.map(([c, n], i) => { const y0 = 92 + i * 96, d = rollDown(c, q.q, q.L), p = show ? Math.min(1, (t / d.t) ** 2) : 0, s = p * Z, X = x0 + s * Math.cos(a) + r * Math.sin(a), Y = y0 - H + s * Math.sin(a) - r * Math.cos(a), g = -(s / r); return line([x0, y0 - H], [x0 + B, y0], [x0, y0], [x0, y0 - H]) + txt(x0 - 12, y0 - 6, n, 'end') + (c === 1 ? `<circle class="axc" cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${r}"/>` : `<circle class="${c === 0.4 ? 'med' : 'pos'}" cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${r}"/>`) + `<path class="axl" d="M${X.toFixed(1)} ${Y.toFixed(1)}L${(X + r * Math.cos(g)).toFixed(1)} ${(Y - r * Math.sin(g)).toFixed(1)}"/>` + (show && p >= 1 ? txt(w - 8, y0 - Math.min(H, 40) - 8, `${f(d.t, 2)} s, ${f(d.v, 2)} m s⁻¹`, 'end') : ''); }).join(''));
+}
+function taugFig(q, k, W, show) {
+  const E = q.P.at(-1)[0], fo = (t) => { for (let i = 1; i < q.P.length; i++) if (t <= q.P[i][0]) { const [a, b] = q.P[i - 1], [c, d] = q.P[i]; return b + ((d - b) * (t - a)) / (c - a); } return q.P.at(-1)[1]; }, N = 160, g = span(N, E), V = [q.w]; for (let i = 1; i <= N; i++) V.push(V[i - 1] + (((fo(g[i]) + fo(g[i - 1])) / 2) * (E / N)) / q.I);
+  const n = Math.round(k * N), z = q.P[2][0], ar = (l, c) => (l.length > 1 ? `<path class="${c}" d="@"/>` : ''), up = g.slice(0, n + 1).filter((t) => t <= z).concat(g[n] > z ? [z] : []), dn = [z].concat(g.slice(0, n + 1).filter((t) => t > z)), top = q.P[0][1];
+  return `<div class="two">${frame({ xr: [0, E * 1.05], yr: [Math.min(-1, q.P[3][1] * 1.4), top * 1.25], xl: '시간 / s', yl: '토크 / N m', w: W, h: 260 }, (x, y) => (show ? ar(up, 'pos').replace('@', `${path([[0, 0], ...up.map((t) => [t, fo(t)]), [up.at(-1), 0]], x, y)}Z`) + ar(dn, 'neg').replace('@', `${path([...dn.map((t) => [t, fo(t)]), [dn.at(-1), 0]], x, y)}Z`) : '') + `<path class="cv" d="${path(q.P, x, y)}"/>`)}${frame({ xr: [0, E * 1.05], yr: show ? pad(Math.min(0, ...V), Math.max(...V)) : [0, 20], xl: '시간 / s', yl: '각속도 / rad s⁻¹', w: W, h: 260 }, (x, y) => (show ? `<path class="cv" d="${path(g.slice(0, n + 1).map((t, i) => [t, V[i]]), x, y)}"/>` : '') + `<circle class="dt" cx="${x(show ? g[n] : 0)}" cy="${y(show ? V[n] : q.w)}" r="5"/>`)}</div>`;
 }

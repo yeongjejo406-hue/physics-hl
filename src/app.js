@@ -2,7 +2,7 @@ import CFG from './config.json';
 import { S, on, start, signIn, signOut, sync, setProg, key, day, loadTopics, fileUrl, keepOffline, pending } from './store.js';
 import { grade, review, inReview, isDue, passes, outcome } from './grade.js';
 import { inl, lines, md, tex, esc } from './text.js';
-import { answerPlot } from './plot.js';
+import { answerPlot, isFigure } from './plot.js';
 import { UNITS, NAME } from './topics.js';
 import { SIMS, mount } from './sims.js';
 
@@ -116,7 +116,7 @@ function part(p, a, I) {
   let sol = '';
   if (open) {
     const full = (U.s[p.k] ?? 1) >= p.s.length || p.t === 'text' || p.t === 'sketch';
-    const model = p.t === 'text' ? `<div class="model"><h3>모범 답안</h3><p>${inl(p.ans)}</p></div>` : p.t === 'sketch' ? `<div class="model"><h3>${p.plots[0].fb || p.plots[0].sk ? '모범 그림' : '모범 그래프'}</h3><div class="two">${p.plots.map(answerPlot).join('')}</div></div>` : '';
+    const model = p.t === 'text' ? `<div class="model"><h3>모범 답안</h3><p>${inl(p.ans)}</p></div>` : p.t === 'sketch' ? `<div class="model"><h3>${isFigure(p.plots[0]) ? '모범 그림' : '모범 그래프'}</h3><div class="two">${p.plots.map(answerPlot).join('')}</div></div>` : '';
     const keys = p.key ? `<div class="keys"><h3>들어가야 할 내용</h3><ul>${p.key.map((k) => `<li>${inl(k)}</li>`).join('')}</ul></div>` : '';
     const judge = a.w && !a.r ? `<div class="row jd"><span>내 답에 모두 들어 있는가?</span><button type="button" class="btn" data-x="good" data-k="${p.k}">맞음</button><button type="button" class="btn" data-x="bad" data-k="${p.k}">부족함</button></div>` : '';
     sol = `<div class="sol">${model}${keys}${p.s.length ? steps(p) : ''}${full && (p.t === 'num' || p.t === 'mcq') ? `<p class="ans"><span>답</span><b>${esc(p.ans)}</b></p>` : ''}${full && checked(p) ? `<p class="chkd">${esc(checked(p))}</p>` : ''}${judge}</div>`;

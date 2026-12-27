@@ -133,3 +133,12 @@ export function drive(m, P, F, T, u = 0, n = 2000) {
   for (let i = 1; i <= n; i++) { const a = d(K), b = d(K + (a * h) / 2), c = d(K + (b * h) / 2), e = d(K + c * h); K = Math.max(0, K + (h * (a + 2 * b + 2 * c + e)) / 6); o.push([i * h, Math.sqrt((2 * K) / m)]); }
   return o;
 }
+
+/** 관성모멘트의 계수 I = k m R². 막대는 길이를 R로 넣는다 */
+export const SHAPES = [['고리', 1], ['원판(원통)', 0.5], ['속이 찬 공', 0.4], ['속이 빈 공', 2 / 3], ['막대, 가운데 축', 1 / 12], ['막대, 끝 축', 1 / 3]];
+/** 미끄러지지 않고 빗면을 구르는 물체. k = I/(mR²), 각은 °, 길이 L */
+export function rollDown(k, deg, L, g = 9.8) { const s = Math.sin((deg * Math.PI) / 180), a = (g * s) / (1 + k); return { a, v: Math.sqrt(2 * a * L), t: Math.sqrt((2 * L) / a), rot: k / (1 + k), mu: (k / (1 + k)) * Math.tan((deg * Math.PI) / 180) }; }
+/** 원통에 감은 실에 매달린 물체 M. 원통은 질량 m인 속이 찬 원통 */
+export function unwind(M, m, R, h, g = 9.8) { const I = 0.5 * m * R * R, a = g / (1 + I / (M * R * R)), v = Math.sqrt(2 * a * h); return { I, a, T: M * (g - a), v, w: v / R, Er: 0.5 * I * (v / R) ** 2, Et: 0.5 * M * v * v }; }
+/** 외부 토크가 없을 때 관성모멘트가 바뀌는 회전 */
+export const spin = (I1, w1, I2) => { const w2 = (I1 * w1) / I2; return { L: I1 * w1, w2, K1: 0.5 * I1 * w1 * w1, K2: 0.5 * I2 * w2 * w2 }; };
