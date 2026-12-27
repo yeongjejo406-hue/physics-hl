@@ -62,3 +62,7 @@ export function carnot(Th, Tc, r = 2) { const k = (Th / Tc) ** 1.5, c = Tc / Th;
 export function pair(V, a, b, m) { const R = m === '0' ? a + b : (a * b) / (a + b), I = V / R, i1 = m === '0' ? I : V / a, i2 = m === '0' ? I : V / b; return { R, I, i1, i2, v1: i1 * a, v2: i2 * b, p1: i1 * i1 * a, p2: i2 * i2 * b }; }
 /** 내부 저항 r인 전지에 외부 저항 R */
 export function cell(e, r, R) { const I = e / (R + r); return { I, V: I * R, P: I * I * R, eff: R / (R + r) }; }
+
+/** 단순조화운동. x = x0 sin(wt + ph) */
+export const shm = (x0, w, t, ph = 0) => ({ x: x0 * Math.sin(w * t + ph), v: w * x0 * Math.cos(w * t + ph), a: -w * w * x0 * Math.sin(w * t + ph) });
+export const shmE = (m, w, x0, x) => { const T = 0.5 * m * w * w * x0 * x0, p = 0.5 * m * w * w * x * x; return { T, p, k: T - p }; };

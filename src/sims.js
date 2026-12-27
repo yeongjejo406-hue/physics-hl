@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -151,7 +151,35 @@ export const SIMS = {
     before: (q, W) => cellPlot(q, 0, W, false), dur: () => 4, draw: (q, t, W, T) => cellPlot(q, t / T, W, true),
     see: '왼쪽: 세로축 절편이 기전력, 기울기가 −r이다. 오른쪽: 외부 저항이 0부터 커질 때 외부 일률은 R = r(점선)에서 최대가 된다.',
   },
+  shm: {
+    t: '단순조화운동', d: '평형 위치에서 양의 방향(용수철은 위쪽)으로 출발한다. 주기, 최대 속력, 최대 가속도를 예측한다.',
+    p: { m: ['질량', 'kg', 0.1, 2, 0.1], k: ['용수철 상수', 'N m⁻¹', 5, 50, 5], l: ['줄의 길이 (단진자)', 'm', 0.2, 2, 0.1], x: ['진폭', 'cm', 2, 15, 1] }, modes: [['0', '용수철'], ['1', '단진자']],
+    fresh: () => ({ m: rng(0.2, 2, 0.1), k: rng(5, 40, 5), l: rng(0.5, 2, 0.1), x: rng(3, 14) }),
+    ask: (q, m) => { const w = shmW(q, m), T = (2 * Math.PI) / w, W = f(w, 2); return [{ l: '주기', u: 's', v: T, tol: T * 0.03, s: m === '0' ? `$T=2\\pi\\sqrt{\\dfrac{${f(q.m)}}{${q.k}}}$` : `$T=2\\pi\\sqrt{\\dfrac{l}{g}}=2\\pi\\sqrt{\\dfrac{${f(q.l)}}{9.8}}$` }, { l: '최대 속력', u: 'cm s⁻¹', v: w * q.x, tol: w * q.x * 0.03, s: `$v=\\omega x_0=${W}\\times${q.x}$` }, { l: '최대 가속도', u: 'm s⁻²', v: (w * w * q.x) / 100, tol: (w * w * q.x) / 100 * 0.04, s: `$a=\\omega^2x_0=${W}^2\\times${f(q.x / 100, 2)}$` }, { l: '진폭을 두 배로 하면 주기는?', o: ['길어진다', '그대로다', '짧아진다'], v: '그대로다', s: '주기의 식에 진폭이 없다. (단진자는 진폭이 작을 때만)' }]; },
+    before: (q, W, F, m) => shmPlot(q, 0, F, false, m), dur: (q, m) => Math.min(9, Math.max(3, (4 * Math.PI) / shmW(q, m))), draw: (q, t, W, T, m, F) => shmPlot(q, t, F, true, m),
+    see: '붉은 선은 변위, 파란 점선은 속도다(크기는 각각의 최댓값에 맞췄다). 변위가 0일 때 속도가 최대이고, 변위가 최대일 때 속도가 0이다.',
+  },
+  shme: {
+    t: '단순조화운동의 에너지', d: '용수철에 매인 물체다. 주어진 변위에서 퍼텐셜 에너지, 운동 에너지, 속력을 예측한다.',
+    p: { m: ['질량', 'kg', 0.1, 2, 0.1], k: ['용수철 상수', 'N m⁻¹', 20, 400, 20], x: ['진폭', 'cm', 5, 20, 1], r: ['변위 ÷ 진폭', '배', 0, 0.9, 0.1] },
+    fresh: () => ({ m: rng(0.2, 2, 0.1), k: rng(40, 400, 20), x: rng(6, 20), r: rng(0.2, 0.8, 0.1) }),
+    ask: (q) => { const E = shmE(q.m, Math.sqrt(q.k / q.m), q.x / 100, (q.x * q.r) / 100), X = f((q.x * q.r) / 100, 3); return [{ l: '전체 에너지', u: 'J', v: E.T, tol: E.T * 0.03, s: `$E_T=\\tfrac12kx_0^2=\\tfrac12\\times${q.k}\\times${f(q.x / 100, 2)}^2$` }, { l: '이 변위의 퍼텐셜 에너지', u: 'J', v: E.p, tol: E.T * 0.03, s: `$E_p=\\tfrac12kx^2=\\tfrac12\\times${q.k}\\times${X}^2$` }, { l: '이 변위의 운동 에너지', u: 'J', v: E.k, tol: E.T * 0.03, s: '$E_k=E_T-E_p$' }, { l: '이 변위의 속력', u: 'm s⁻¹', v: Math.sqrt((2 * E.k) / q.m), tol: Math.sqrt((2 * E.k) / q.m) * 0.03, s: `$v=\\sqrt{\\dfrac{2E_k}{m}}=\\sqrt{\\dfrac{2\\times${f(E.k, 3)}}{${f(q.m)}}}$` }]; },
+    before: (q, W) => shmePlot(q, 0, W, false), dur: () => 5, draw: (q, t, W, T) => shmePlot(q, t / T, W, true),
+    see: '왼쪽: 변위에 대한 에너지. 붉은 선이 운동 에너지, 파란 점선이 퍼텐셜 에너지다. 두 선은 진폭의 0.71배에서 만난다. 오른쪽: 진동 한 번 동안 두 에너지는 두 번씩 최대가 된다.',
+  },
 };
+function shmW(q, m) { return m === '0' ? Math.sqrt(q.k / q.m) : Math.sqrt(9.8 / q.l); }
+function shmPlot(q, t, w, show, m) {
+  const o = shmW(q, m), T = (2 * Math.PI) / o, end = Math.min(9, Math.max(3, 2 * T)), g = Array.from({ length: 241 }, (_, i) => (i / 240) * end), now = g.filter((z) => z <= t).concat(show ? t : []), s = show ? shm(1, o, t).x : 0;
+  let pic;
+  if (m === '0') { const y = 120 - s * 46, n = 9, z = Array.from({ length: n * 2 + 1 }, (_, i) => [100 + (i === 0 || i === n * 2 ? 0 : i % 2 ? 14 : -14), 14 + ((y - 32) * i) / (n * 2)]); pic = `<path class="axl" d="M50 14H150"/><path class="gh" d="M40 120H160"/><path class="axl" d="${path(z, (a) => a, (a) => a)}"/><rect class="res" x="76" y="${y - 18}" width="48" height="36"/><text class="tx" x="100" y="${y + 5}" text-anchor="middle">${f(q.m)} kg</text>`; }
+  else { const a = s * 0.3, x = 100 + 170 * Math.sin(a), y = 16 + 170 * Math.cos(a); pic = `<path class="axl" d="M60 16H140M100 16L${x} ${y}"/><path class="gh" d="M100 16V206"/><circle class="dt" cx="${x}" cy="${y}" r="12"/><text class="tx" x="150" y="100">${f(q.l)} m</text>`; }
+  return `<div class="two osc"><svg class="plot cir" viewBox="0 0 200 220" role="img" aria-label="${m === '0' ? '용수철에 매달린 물체' : '단진자'}">${pic}</svg>${frame({ xr: [0, end], yr: [-1.15, 1.15], xl: '시간 / s', yl: '최댓값에 대한 비', w: Math.max(280, w - 220), h: 260 }, (x, y) => (show ? `<path class="c2" d="${path(now.map((z) => [z, shm(1, o, z).v / o]), x, y)}"/><path class="cv" d="${path(now.map((z) => [z, shm(1, o, z).x]), x, y)}"/><circle class="dt" cx="${x(t)}" cy="${y(s)}" r="5"/>` : `<circle class="dt" cx="${x(0)}" cy="${y(0)}" r="5"/>`))}</div>`;
+}
+function shmePlot(q, k, w, show) {
+  const o = Math.sqrt(q.k / q.m), T = (2 * Math.PI) / o, E = (x) => shmE(q.m, o, q.x / 100, x / 100), top = E(0).T, g = Array.from({ length: 81 }, (_, i) => -q.x + (i / 80) * 2 * q.x), X = (z) => q.x * Math.sin((2 * Math.PI * z) / T), h = Array.from({ length: 121 }, (_, i) => (i / 120) * T).filter((z) => z <= k * T + 1e-9), n = X(k * T), d = q.x * q.r;
+  return `<div class="two">${frame({ xr: [-q.x * 1.1, q.x * 1.1], yr: [0, top * 1.12], xl: '변위 / cm', yl: '에너지 / J', w, h: 270 }, (x, y) => `<path class="gh" d="${path([[d, 0], [d, top]], x, y)}"/>` + (show ? `<path class="gh" d="${path([[-q.x, top], [q.x, top]], x, y)}"/><path class="c2" d="${path(g.map((z) => [z, E(z).p]), x, y)}"/><path class="cv" d="${path(g.map((z) => [z, E(z).k]), x, y)}"/><circle class="dt" cx="${x(n)}" cy="${y(E(n).k)}" r="5"/><circle class="pt" cx="${x(n)}" cy="${y(E(n).p)}" r="5"/>` : ''))}${frame({ xr: [0, T], yr: [0, top * 1.12], xl: '시간 / s', yl: '에너지 / J', w, h: 270 }, (x, y) => (show && h.length > 1 ? `<path class="c2" d="${path(h.map((z) => [z, E(X(z)).p]), x, y)}"/><path class="cv" d="${path(h.map((z) => [z, E(X(z)).k]), x, y)}"/>` : ''))}</div>`;
+}
 /** 꺾은선 P 위에서 처음부터 거리 s인 점 */
 function along(P, s) { for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s <= d) return [a[0] + ((b[0] - a[0]) * s) / d, a[1] + ((b[1] - a[1]) * s) / d]; s -= d; } return P.at(-1); }
 const plen = (P) => P.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0);

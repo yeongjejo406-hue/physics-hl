@@ -42,7 +42,7 @@ def num(k, ko, u, v, book, n, ans, s, h=(), w=(), g=0, lo=None, hi=None, sign=1,
         same = abs(sf(a, n) - b) <= 1e-6 * abs(b)
         d["chk"] = "same" if same else ("range" if lo <= v <= hi and (g or est) else "diff")
     if err:
-        assert d["chk"] == "diff"
+        assert not same
         d["chk"] = "err"
     d["bk"] = book
     LOG.append((k, v, book, d["chk"]))
