@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -88,6 +88,22 @@ export const SIMS = {
     draw: (q, t, W, T, m) => `<div class="two">${climPlot(q, t / T, W, true)}${climPlot(q, t / T, W, true, true)}</div>`,
     see: '오른쪽 그래프에서 빨간 선은 우주로 나가는 세기, 파란 점선은 흡수하는 세기다. 두 선이 만나면 온도가 더 변하지 않는다. $k$만 바꾸면 평형에서 나가는 세기는 그대로이고 온도만 달라진다. 시간축은 모양만 나타낸다.',
   },
+  gas: {
+    t: '이상기체의 상태 변화', d: '기체의 양은 일정하다. 배율만큼 부피(등온, 등압) 또는 압력(등적)을 바꾼 뒤의 상태를 예측한다. 등압은 압력이 일정한 변화다.',
+    p: { n: ['기체의 양', 'mol', 0.5, 3, 0.5], V: ['처음 부피', 'L', 10, 60, 5], T: ['처음 온도', '°C', 0, 200, 10], x: ['배율', '배', 0.5, 2.5, 0.25] }, modes: [['0', '등온'], ['1', '등압'], ['2', '등적']],
+    fresh: () => ({ n: rng(0.5, 3, 0.5), V: rng(15, 50, 5), T: rng(0, 120, 10), x: pick([0.5, 0.75, 1.25, 1.5, 2, 2.5]) }),
+    ask: (q, m) => { const K = q.T + 273, r = gasStep(q.n, q.V / 1000, K, q.x, m); return [{ l: '처음 압력', u: 'kPa', v: r.P / 1000, tol: 1, s: `$P=\\dfrac{nRT}{V}=\\dfrac{${f(q.n)}\\times8.31\\times${K}}{${q.V}\\times10^{-3}}$` }, { l: '나중 압력', u: 'kPa', v: r.P2 / 1000, tol: 1, s: m === '0' ? `$P_2=P_1\\dfrac{V_1}{V_2}=\\dfrac{${f(r.P / 1000)}}{${f(q.x, 2)}}$` : m === '1' ? '압력이 일정하다.' : `압력이 $${f(q.x, 2)}$배가 된다.` }, { l: '나중 온도', u: '°C', v: r.T2 - 273, tol: 2, s: m === '0' ? '온도가 일정하다.' : `$T_2=${f(q.x, 2)}\\times${K}=${f(r.T2, 0)}\\,\\mathrm K$에서 $273$을 뺀다.` }]; },
+    before: (q, W, F, m) => pvPlot(q, 0, F, false, m), dur: () => 4, draw: (q, t, W, T, m, F) => pvPlot(q, t / T, F, true, m),
+    see: (m) => (m === '0' ? '점이 처음 온도의 등온선(회색 점선)을 따라 움직인다.' : m === '1' ? '점이 수평으로 움직이며 다른 등온선으로 건너간다. 부피와 절대온도가 같은 배율로 변한다.' : '점이 연직으로 움직이며 다른 등온선으로 건너간다. 압력과 절대온도가 같은 배율로 변한다.'),
+  },
+  mb: {
+    t: '분자의 속력 분포', d: '온도와 몰 질량으로 rms 속력을 예측한다. 파란 점선은 300 K의 질소(28 g mol⁻¹)다.',
+    p: { T: ['온도', 'K', 100, 1000, 50], M: ['몰 질량', 'g mol⁻¹', 2, 132, 2] },
+    fresh: () => ({ T: rng(150, 900, 50), M: pick([4, 18, 20, 28, 32, 40, 44, 84]) }),
+    ask: (q) => { const v = vrms(q.T, q.M / 1000), w = vrms(300, 0.028); return [{ l: 'rms 속력', u: 'm s⁻¹', v, tol: 5, s: `$v=\\sqrt{\\dfrac{3RT}{M}}=\\sqrt{\\dfrac{3\\times8.31\\times${q.T}}{${f(q.M / 1000, 3)}}}$. 몰 질량은 kg으로 바꾼다.` }, { l: '기준 질소와 비교한 평균 운동 에너지', o: ['더 크다', '같다', '더 작다'], v: q.T > 300 ? '더 크다' : q.T < 300 ? '더 작다' : '같다', s: '평균 운동 에너지는 온도만으로 정해진다. 몰 질량과 관계없다.' }, { l: '절대온도를 4배로 하면 rms 속력은?', o: ['2배', '4배', '16배'], v: '2배', s: `$v\\propto\\sqrt T$이므로 $\\sqrt4=2$배다. 기준 질소의 rms 속력은 $${f(w, 0)}\\,\\mathrm{m\\,s^{-1}}$다.` }]; },
+    before: (q, W, F) => mbPlot(q, 0, F, false), dur: () => 3.5, draw: (q, t, W, T, m, F) => mbPlot(q, t / T, F, true),
+    see: '빨간 선 아래의 넓이는 언제나 1이다. 분포가 넓어지면 봉우리는 낮아진다. 세로 점선이 rms 속력이고, 봉우리보다 오른쪽에 있다.',
+  },
 };
 function mixPlot(q, k, w, show) { const A = (q.m / 1000) * q.c, B = (q.w / 1000) * 4200, T = mix(A, q.T, B, q.u), g = Array.from({ length: 61 }, (_, i) => i / 60).filter((z) => z <= k + 1e-9), e = (z) => Math.exp(-5 * z); return frame({ xr: [0, 1], yr: pad(Math.min(0, q.u), q.T), xl: '시간 (상대값)', yl: '온도 / °C', w, h: 290 }, (x, y) => (show ? `<path class="cv" d="${path(g.map((z) => [z, T + (q.T - T) * e(z)]), x, y)}"/><path class="c2" d="${path(g.map((z) => [z, T + (q.u - T) * e(z)]), x, y)}"/>` : '') + `<circle class="dt" cx="${x(0)}" cy="${y(q.T)}" r="5"/><circle class="dt" cx="${x(0)}" cy="${y(q.u)}" r="5"/>`); }
 function icePlot(q, k, w, show) {
@@ -112,7 +128,7 @@ export function mount(box, id) {
   box.innerHTML = `<p class="lead">${D.d}</p>${D.modes ? `<div class="seg" role="group" aria-label="조건">${D.modes.map(([k, n]) => `<button type="button" data-m="${k}">${n}</button>`).join('')}</div>` : ''}<div class="simset"></div><div class="stage"></div><form class="pred" novalidate></form><div class="simout" aria-live="polite"></div>`;
   const $ = (s) => box.querySelector(s), F = () => Math.min(720, Math.max(280, $('.stage').clientWidth || 320)), W = () => { const w = $('.stage').clientWidth || 320; return w >= 616 ? (w - 16) / 2 : Math.max(280, w); };
   const set = () => { $('.simset').innerHTML = D.p ? Object.entries(D.p).map(([k, [n, u, a, b, s]]) => `<label class="rng"><span>${n}</span><output>${f(q[k], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}</output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${q[k]}"></label>`).join('') : ''; box.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === mode)); };
-  const paint = () => { $('.stage').innerHTML = shown ? D.draw(q, t, W(), D.dur(q, mode), mode, F()) : D.before(q, W(), F()); };
+  const paint = () => { $('.stage').innerHTML = shown ? D.draw(q, t, W(), D.dur(q, mode), mode, F()) : D.before(q, W(), F(), mode); };
   const form = () => { const Q = D.ask(q, mode); $('.pred').innerHTML = `<h3>먼저 예측한다</h3>${Q.map((a, i) => (a.o ? `<fieldset><legend>${a.l}</legend><div class="opts">${a.o.map((o) => `<label><input type="radio" name="p${i}" value="${o}"><span>${o}</span></label>`).join('')}</div></fieldset>` : `<label class="fld"><span>${a.l}</span><span class="box"><input name="p${i}" inputmode="text" autocomplete="off"><em>${a.u}</em></span></label>`)).join('')}<div class="row"><button class="btn pri">예측 확인</button><button type="button" class="btn" data-x="stuck">막힘</button><button type="button" class="btn" data-x="new">새 값</button></div><p class="msg" role="status"></p>`; $('.simout').innerHTML = ''; };
   const reset = (nq) => { cancelAnimationFrame(raf); if (nq) q = nq; shown = false; t = 0; playing = false; set(); form(); paint(); };
   const play = () => { const T = D.dur(q, mode); cancelAnimationFrame(raf); if (still) { t = T; paint(); return; } t = 0; playing = true; let last = 0; const k = Math.max(1, T / 5); const go = (n) => { if (last) t = Math.min(T, t + ((n - last) / 1000) * k); last = n; paint(); if (t < T) raf = requestAnimationFrame(go); else playing = false; }; raf = requestAnimationFrame(go); };
@@ -133,4 +149,14 @@ function climPlot(q, k, w, show, flux) {
   for (let i = 1; i <= 200; i++) { T += ((I - out(T)) / c) * (1 / 200); P.push([i / 200, T]); }
   const now = P.filter((p) => p[0] <= k + 1e-9), g = (p) => (flux ? [p[0], out(p[1])] : p), all = P.map(g).map((p) => p[1]), yr = show ? pad(Math.min(...all, flux ? I : T0) - (flux ? 5 : 3), Math.max(...all, flux ? I : T0) + (flux ? 5 : 3)) : [200, 380];
   return frame({ xr: [0, 1], yr, xl: '시간 (상대값)', yl: flux ? '세기 / W m⁻²' : '온도 / K', w, h: 270 }, (x, y) => (flux ? `<path class="c2" d="${path([[0, I], [1, I]], x, y)}"/>` : '') + (show ? `<path class="cv" d="${path(now.map(g), x, y)}"/>` : '') + `<circle class="dt" cx="${x(now.at(-1)[0])}" cy="${y(g(now.at(-1))[1])}" r="5"/>`);
+}
+
+function pvPlot(q, k, w, show, m) {
+  const K = q.T + 273, V = q.V, r = gasStep(q.n, V / 1000, K, q.x, m), P = (v, T) => (q.n * 8.31 * T) / v, Vm = Math.max(V, r.V2 * 1000, V * (show ? 1 : 2)) * 1.25, Pm = (Math.max(r.P, show ? r.P2 : r.P * 1.4) / 1000) * 1.3, z = 1 + (q.x - 1) * k;
+  const iso = (T) => Array.from({ length: 80 }, (_, i) => Vm * (0.05 + (0.95 * i) / 79)).map((v) => [v, P(v, T)]).filter((p) => p[1] <= Pm), pt = (y) => (m === '2' ? [V, (r.P / 1000) * y] : [V * y, m === '0' ? r.P / 1000 / y : r.P / 1000]), way = Array.from({ length: 41 }, (_, i) => pt(1 + ((z - 1) * i) / 40)), e = pt(z);
+  return frame({ xr: [0, Vm], yr: [0, Pm], xl: '부피 / L', yl: '압력 / kPa', w, h: 310 }, (x, y) => `<path class="gh" d="${path(iso(K), x, y)}"/>` + (show && m !== '0' ? `<path class="gh" d="${path(iso(r.T2), x, y)}"/>` : '') + (show ? `<path class="cv" d="${path(way, x, y)}"/>` : '') + `<circle class="pt" cx="${x(V)}" cy="${y(r.P / 1000)}" r="4"/><circle class="dt" cx="${x(e[0])}" cy="${y(e[1])}" r="5"/>`);
+}
+function mbPlot(q, k, w, show) {
+  const T = 300 + (q.T - 300) * k, M = (28 + (q.M - 28) * k) / 1000, v = vrms(q.T, q.M / 1000), X = Math.max(1500, show ? v * 2.4 : 0), g = Array.from({ length: 161 }, (_, i) => (i / 160) * X), top = Math.max(...g.map((a) => maxwell(a, 300, 0.028)), ...(show ? g.map((a) => maxwell(a, q.T, q.M / 1000)) : [0])) * 1100, L = (t, m) => g.map((a) => [a, 1000 * maxwell(a, t, m)]), c = vrms(T, M);
+  return frame({ xr: [0, X], yr: [0, top], xl: '속력 / m s⁻¹', yl: '확률 밀도 / 10⁻³ s m⁻¹', w, h: 300 }, (x, y) => `<path class="c2" d="${path(L(300, 0.028), x, y)}"/>` + (show ? `<path class="cv" d="${path(L(T, M), x, y)}"/><path class="gh" d="${path([[c, 0], [c, 1000 * maxwell(c, T, M)]], x, y)}"/>` : ''));
 }

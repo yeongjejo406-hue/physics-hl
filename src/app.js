@@ -100,7 +100,7 @@ function steps(p) {
 }
 const sig = (v) => { const a = Math.abs(v); if (a && (a >= 1e5 || a < 1e-3)) { const [m, e] = v.toExponential(3).split('e'); return `${m.replace(/\.?0+$/, '')}×10^${+e}`; } return String(+(+v).toPrecision(4)).replace('-', '−'); };
 /** 검산 결과 한 줄: 코드로 계산한 값과 교과서 정답을 나란히 보여 준다 */
-const checked = (p) => (p.chk === 'none' ? '교과서 정답집에 답이 없는 문항이다. 코드로 계산한 값만 있다.' : p.t === 'mcq' ? '교과서 정답과 같다.' : p.t !== 'num' ? '' : `검산: 코드 계산값 ${sig(p.v)}, 교과서 정답 ${typeof p.bk === 'number' ? sig(p.bk) : p.bk}. ${p.chk === 'err' ? '서로 다르다. 다시 확인해도 교과서 정답 쪽이 맞지 않는다. 까닭은 풀이에 있다.' : p.chk === 'range' ? '그래프를 읽는 문항이라 조금 다를 수 있다.' : '같은 유효숫자로 반올림하면 같다.'}`);
+const checked = (p) => (p.chk === 'none' ? '교과서 정답집에 답이 없는 문항이다. 코드로 계산한 값만 있다.' : p.t === 'mcq' ? '교과서 정답과 같다.' : p.t !== 'num' ? '' : `검산: 코드 계산값 ${sig(p.v)}, 교과서 정답 ${typeof p.bk === 'number' ? sig(p.bk) : p.bk}. ${p.chk === 'err' ? '서로 다르다. 다시 확인해도 교과서 정답 쪽이 맞지 않는다. 까닭은 풀이에 있다.' : p.chk === 'range' ? '그래프를 읽거나 어림한 값이라 조금 다를 수 있다.' : '같은 유효숫자로 반올림하면 같다.'}`);
 const when = (d) => (d === day() ? '오늘' : `${+d.slice(5, 7)}월 ${+d.slice(8)}일`);
 const plain = (s) => s.replace(/\$/g, '');
 function part(p, a, I) {

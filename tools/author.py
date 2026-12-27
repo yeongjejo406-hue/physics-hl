@@ -19,9 +19,10 @@ def ulp(x, n):
 LOG = []
 
 
-def num(k, ko, u, v, book, n, ans, s, h=(), w=(), g=0, lo=None, hi=None, sign=1, l=None, tol=0.02, err=0):
+def num(k, ko, u, v, book, n, ans, s, h=(), w=(), g=0, lo=None, hi=None, sign=1, l=None, tol=0.02, err=0, est=0):
     """k 소문항, ko 묻는 양, u 단위, v 계산값, book 교과서 값, n 교과서 값의 유효숫자
     g=1 그래프를 읽는 문항, lo·hi 허용 범위, sign=0 부호 무시, w 자주 나오는 틀린 값과 설명
+    est=1 어림값이라 가정에 따라 달라지는 문항
     err=1 교과서 정답이 틀렸다고 확인한 문항(까닭을 풀이와 er에 적는다)"""
     d = dict(k=k, ko=ko, t="num", u=u, v=v, ans=ans, s=[list(x) for x in s], h=list(h))
     if l: d["l"] = l
@@ -38,8 +39,8 @@ def num(k, ko, u, v, book, n, ans, s, h=(), w=(), g=0, lo=None, hi=None, sign=1,
         d["chk"] = "none"
     else:
         a, b = (abs(v), abs(book)) if not sign else (v, book)
-        same = abs(sf(a, n) - b) < 1e-9 * max(1, abs(b))
-        d["chk"] = "same" if same else ("range" if lo <= v <= hi and g else "diff")
+        same = abs(sf(a, n) - b) <= 1e-6 * abs(b)
+        d["chk"] = "same" if same else ("range" if lo <= v <= hi and (g or est) else "diff")
     if err:
         assert d["chk"] == "diff"
         d["chk"] = "err"

@@ -42,3 +42,10 @@ export const planck = (nm, T) => { const x = 1.438777e7 / (nm * T); return x > 6
 /** 에너지 균형 모형의 평형 온도. a 알베도, k 지표로 돌아오는 비율, d 태양까지의 거리(AU) */
 export const SB = 5.67e-8, SOLAR = 1360;
 export const balance = (a, k, d = 1) => (((1 - a) * SOLAR) / (4 * d * d) / (SB * (1 - k))) ** 0.25;
+
+/** 이상기체의 한 과정. m: '0' 등온, '1' 등압, '2' 등적. x는 바뀌는 양(등온·등압은 부피, 등적은 압력)의 배율 */
+export const RG = 8.31;
+export function gasStep(n, V, T, x, m) { const P = (n * RG * T) / V, V2 = m === '2' ? V : V * x, T2 = m === '0' ? T : T * x; return { P, V2, T2, P2: (n * RG * T2) / V2 }; }
+/** 맥스웰 속력 분포(확률 밀도, s m⁻¹). M은 kg mol⁻¹ */
+export const maxwell = (v, T, M) => { const a = M / (2 * RG * T); return 4 * Math.PI * (a / Math.PI) ** 1.5 * v * v * Math.exp(-a * v * v); };
+export const vrms = (T, M) => Math.sqrt((3 * RG * T) / M);

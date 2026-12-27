@@ -12,14 +12,15 @@ export function parseNum(raw) {
   return Number.isFinite(v) ? v : null;
 }
 
-const near = (a, b) => Math.abs(a - b) <= Math.max(Math.abs(b) * 0.015, 1e-12);
+const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 0.015;
 
 /** 소문항 하나를 채점한다. 틀렸으면 왜 그런 값이 나왔는지 짐작되는 까닭을 함께 돌려준다. */
 export function grade(part, raw) {
   if (part.t === 'mcq') return raw === part.a ? { r: 'ok' } : { r: 'no', msg: part.why?.[raw] || '' };
   const x = parseNum(raw);
   if (x === null) return { r: null, msg: '숫자로 읽을 수 없다. 예: 0.42, -1.3, 1.5e11' };
-  const inside = (v) => v >= part.lo - 1e-9 && v <= part.hi + 1e-9;
+  const eps = Math.max(Math.abs(part.lo), Math.abs(part.hi)) * 1e-9; // 10⁻²⁶처럼 아주 작은 답도 있으므로 상대 오차로 둔다
+  const inside = (v) => v >= part.lo - eps && v <= part.hi + eps;
   if (inside(x) || (part.any && (inside(-x)))) return { r: 'ok' };
   if (inside(-x)) return { r: 'no', msg: '크기는 맞지만 부호가 반대다. +로 정한 방향을 확인한다.' };
   const hit = (part.w || []).find(([v]) => near(x, v) || near(-x, v));
