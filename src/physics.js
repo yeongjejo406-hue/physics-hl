@@ -190,3 +190,8 @@ export function scatter(E, Z, b) {
 /** 수소 원자의 준위(eV)와 두 준위 사이의 전이. 파장은 nm */
 export const hyd = (n) => -13.6 / (n * n);
 export const jump = (a, b) => { const E = Math.abs(a - b); return { E, lam: 1240 / E }; };
+
+/** 멈춘 자유 전자에 산란된 광자. E는 keV, 각은 도. 파장은 pm, 되튄 전자의 운동 에너지는 keV, 되튀는 각은 도 */
+export function compton(E, deg) { const a = (deg * Math.PI) / 180, c = 1240 / 0.511, li = 1240 / E, dl = (c / 1000) * (1 - Math.cos(a)), lf = li + dl, Ef = 1240 / lf; return { li, lf, dl, Ef, K: E - Ef, phi: deg === 0 ? 90 : (Math.atan2(Ef * Math.sin(a), E - Ef * Math.cos(a)) * 180) / Math.PI }; }
+/** 전위차 V로 가속한 입자의 드브로이 파장(m) */
+export const deBroglie = (V, m = 9.11e-31, q = 1.6e-19) => 6.63e-34 / Math.sqrt(2 * m * q * V);
