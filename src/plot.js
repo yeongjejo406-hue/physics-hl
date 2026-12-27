@@ -5,7 +5,7 @@ const num = (v) => String(v).replace('-', '−');
 
 export function frame({ xr, yr, xl, yl, w = 420, h = 270, label = '' }, body) {
   const L = 52, R = 14, T = 12, B = 42, X = (v) => L + ((v - xr[0]) / (xr[1] - xr[0])) * (w - L - R), Y = (v) => h - B - ((v - yr[0]) / (yr[1] - yr[0])) * (h - T - B);
-  const xs = nice(xr[0], xr[1], w < 360 ? 4 : 5), ys = nice(yr[0], yr[1], 5), y0 = yr[0] < 0 && yr[1] > 0 ? Y(0) : h - B;
+  const xs = nice(Math.min(...xr), Math.max(...xr), w < 360 ? 4 : 5), ys = nice(yr[0], yr[1], 5), y0 = yr[0] < 0 && yr[1] > 0 ? Y(0) : h - B;
   return `<svg class="plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label || `${xl}에 대한 ${yl} 그래프`)}">
   <g class="gr">${xs.map((v) => `<path d="M${X(v)} ${T}V${h - B}"/>`).join('')}${ys.map((v) => `<path d="M${L} ${Y(v)}H${w - R}"/>`).join('')}</g>
   <g class="ax"><path d="M${L} ${T}V${h - B}M${L} ${y0}H${w - R}"/></g>

@@ -209,3 +209,19 @@ export const headOn = (M) => (4 * M) / (1 + M) ** 2;
 export const hits = (M, E0, E) => { const r = 1 - headOn(M); return r < 1e-6 ? 1 : Math.ceil(Math.log(E / E0) / Math.log(r) - 1e-9); };
 /** 발전소. P 전기 출력(W), eff 효율, Q 핵분열 하나의 에너지(MeV), A 핵자수. 1초의 핵분열 수와 하루에 쓰는 질량(kg) */
 export function station(P, eff, Q, A = 235) { const heat = P / eff, n = heat / (Q * 1.6e-13); return { heat, n, m: (n * 86400 * A) / 6.02e23 / 1000 }; }
+
+/** 태양의 광도(W), 표면 온도(K), 반지름(m), 1파섹(m). 교과서가 쓰는 값 */
+export const SUN = { L: 3.83e26, T: 5800, R: Math.sqrt(3.83e26 / (4 * Math.PI * 5.67e-8 * 5800 ** 4)), PC: 3.26 * 9.46e15 };
+/** 광도(태양 = 1). R은 태양 반지름, T는 K */
+export const lumin = (R, T) => R * R * (T / SUN.T) ** 4;
+/** 주계열의 log T에 대한 log(L/L☉) */
+const MSQ = [[3.38, -3.4], [3.48, -2.5], [3.58, -1.2], [3.68, -0.6], [3.763, 0], [3.9, 1.15], [4, 1.75], [4.2, 3], [4.4, 4.2], [4.6, 5.3]];
+export const mainSeq = (x) => { const i = Math.max(1, MSQ.findIndex((p) => p[0] >= x) === -1 ? MSQ.length - 1 : MSQ.findIndex((p) => p[0] >= x)), [a, b] = [MSQ[i - 1], MSQ[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); };
+/** 광도로 주계열의 자리(log T)를 찾는다 */
+export const msTemp = (y) => { let a = 3.38, b = 4.6; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (mainSeq(m) < y) a = m; else b = m; } return (a + b) / 2; };
+/** 별의 종류. 0 주계열성, 1 적색 거성, 2 초거성, 3 백색 왜성, 4 어느 무리도 아님 */
+export function starType(R, T) { const y = Math.log10(lumin(R, T)), x = Math.log10(T), r = Math.log10(R); if (Math.abs(y - mainSeq(x)) < 0.75) return 0; if (r < -1.5 && T > 5000) return 3; if (y >= 4.4 && r > 1.3) return 2; if (r > 0.8 && y > 1 && T < 5600) return 1; return 4; }
+/** 시차 각(초각), 겉보기 밝기(W m⁻²), 최대 파장(nm)으로 별의 거리(pc), 광도와 반지름(태양 = 1), 온도(K) */
+export function survey(p, b, l) { const d = 1 / p, m = d * SUN.PC, L = 4 * Math.PI * m * m * b, T = 2.9e6 / l; return { d, L: L / SUN.L, W: L, T, R: (SUN.T / T) ** 2 * Math.sqrt(L / SUN.L) }; }
+/** 핵융합. 반응물과 생성물의 원자 질량(u)으로 나오는 에너지(MeV) */
+export const fuse = (a, b) => { const s = (x) => x.reduce((p, q) => p + q, 0), d = s(a) - s(b); return { d, Q: d * 931.5 }; };
