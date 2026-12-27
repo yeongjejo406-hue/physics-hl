@@ -69,3 +69,16 @@ export const shmE = (m, w, x0, x) => { const T = 0.5 * m * w * w * x0 * x0, p = 
 
 /** 오른쪽으로 나아가는 파동의 변위. x와 파장은 같은 단위, z = t/T, ph는 처음 위상 */
 export const wave = (A, L, x, z, ph = 0) => A * Math.sin((2 * Math.PI * x) / L - 2 * Math.PI * z + ph);
+
+/** 스넬의 법칙. 각은 °. 전반사하면 r은 null, 임계각이 없으면 c는 null */
+export function snell(n1, n2, a) {
+  const D = 180 / Math.PI, k = (n1 * Math.sin(a / D)) / n2;
+  return { r: k <= 1 ? Math.asin(k) * D : null, c: n1 > n2 ? Math.asin(n2 / n1) * D : null };
+}
+/** 슬릿 N개의 상대 세기(가운데 1). s = sin θ, 길이는 모두 같은 단위 */
+export function slits(s, b, d, N, L) {
+  const B = (Math.PI * b * s) / L, G = (Math.PI * d * s) / L, one = Math.abs(B) < 1e-9 ? 1 : Math.sin(B) / B, k = Math.sin(G);
+  return (one * (N < 2 || Math.abs(k) < 1e-9 ? 1 : Math.sin(N * G) / (N * k))) ** 2;
+}
+/** 격자의 가장 큰 차수. lines는 1 mm당 선의 수, L은 nm */
+export const orders = (lines, L) => Math.floor(1e6 / lines / L + 1e-9);

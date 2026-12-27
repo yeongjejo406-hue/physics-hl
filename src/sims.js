@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE, wave } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck, balance, SB, SOLAR, gasStep, maxwell, vrms, process, carnot, pair, cell, shm, shmE, wave, snell, slits, orders } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -175,7 +175,66 @@ export const SIMS = {
     before: (q, W, F, m) => wavePlot(q, 0, W, F, false, m), dur: () => 6, draw: (q, t, W, T, m, F) => wavePlot(q, (2 * t) / T, W, F, true, m),
     see: (m) => (m === '0' ? '파동의 모양은 오른쪽으로 가지만 P와 Q는 제자리에서 위아래로만 움직인다. 오른쪽 그래프에서 Q(파란 점선)는 P의 움직임을 늦게 되풀이한다.' : '입자는 제자리에서 좌우로 움직인다. 변위가 0인 곳 가운데 선이 모인 곳이 밀, 성긴 곳이 소의 중심이다. 그래프의 세로축은 오른쪽으로 옮겨진 거리다.'),
   },
+  snell: {
+    byMode: true, t: '굴절과 전반사', d: '빛이 아래 매질에서 위 매질로 나아간다. 굴절각이나 임계각, 그리고 빛이 어떻게 되는지를 예측한다.',
+    p: { n: ['아래 매질의 굴절률', '', 1, 2.5, 0.05], m: ['위 매질의 굴절률', '', 1, 2.5, 0.05], a: ['입사각', '°', 5, 85, 1] }, modes: [['0', '굴절각'], ['1', '임계각']],
+    fresh: (m) => { for (;;) { const q = { n: rng(1, 2.4, 0.05), m: rng(1, 2.4, 0.05), a: rng(15, 80) }, r = snell(q.n, q.m, q.a); if (Math.abs(q.n - q.m) < 0.12) continue; if (m === '1' ? r.c && Math.abs(q.a - r.c) > 3 : r.r && r.r < 85) return q; } },
+    ask(q, m) {
+      const r = snell(q.n, q.m, q.a), O = ['굴절해 나간다', '전반사한다'], g = r.r === null ? O[1] : O[0];
+      if (m === '1' && r.c) return [{ l: '임계각', u: '°', v: r.c, tol: 1, s: `$\\sin\\theta_c=\\dfrac{n_2}{n_1}=\\dfrac{${f(q.m, 2)}}{${f(q.n, 2)}}$` }, { l: '빛이 어떻게 되는가', o: O, v: g, s: `입사각 ${q.a}°가 임계각 ${f(r.c)}°보다 ${r.r === null ? '크다' : '크지 않다'}.` }];
+      const D = ['법선 쪽', '법선에서 멀어지는 쪽', '꺾이지 않는다'];
+      return [...(r.r === null ? [] : [{ l: '굴절각', u: '°', v: r.r, tol: 1, s: `$\\sin\\theta_2=\\dfrac{${f(q.n, 2)}\\times\\sin${q.a}^\\circ}{${f(q.m, 2)}}$` }, { l: '빛이 꺾이는 쪽', o: D, v: q.n < q.m ? D[0] : q.n > q.m ? D[1] : D[2], s: `위 매질에서 빛이 ${q.n < q.m ? '느려진다' : q.n > q.m ? '빨라진다' : '같은 속력으로 나아간다'}.` }]), { l: '빛이 어떻게 되는가', o: O, v: g, s: r.c ? `임계각은 ${f(r.c)}°다.` : '굴절률이 작은 쪽에서 큰 쪽으로 가므로 전반사가 일어날 수 없다.' }];
+    },
+    before: (q) => rayBox(q, 0, false), dur: () => 4, draw: (q, t, W, T) => rayBox(q, t / T, true),
+    see: '광선을 가로지르는 짧은 선이 파면이고, 그 간격이 파장이다. 굴절률이 큰 쪽에서 간격이 좁고 각이 작다. 점선은 경계면에서 반사된 빛이다. 전반사가 아니어도 일부는 반사된다.',
+  },
+  slit: {
+    t: '단일 슬릿과 이중 슬릿', d: '스크린의 세기 무늬를 예측한다. 슬릿 폭과 슬릿 간격이 저마다 무엇을 정하는지 본다.',
+    p: { L: ['파장', 'nm', 400, 700, 10], b: ['슬릿 폭', 'mm', 0.04, 0.2, 0.01], d: ['슬릿 간격', 'mm', 0.2, 0.8, 0.02], D: ['스크린까지의 거리', 'm', 1, 4, 0.5] }, modes: [['0', '단일 슬릿'], ['1', '이중 슬릿']],
+    fresh: () => { for (;;) { const b = rng(0.05, 0.16, 0.01), k = rng(3, 6), d = +(b * k).toFixed(2); if (d >= 0.2 && d <= 0.8 && Math.abs(Math.round(d / 0.02) * 0.02 - d) < 1e-9) return { L: rng(420, 680, 10), b, d, D: rng(1, 3, 0.5) }; } },
+    ask(q, m) {
+      const z = (q.L * 1e-6 * q.D * 1e3) / q.b, s = (q.L * 1e-6 * q.D * 1e3) / q.d, k = Math.ceil(q.d / q.b - 1e-6) - 1;
+      if (m === '0') return [{ l: '중앙에서 첫 극소까지', u: 'mm', v: z, tol: z * 0.03, s: `$\\dfrac{\\lambda D}{b}=\\dfrac{${q.L}\\times10^{-6}\\times${f(q.D * 1000, 0)}}{${f(q.b, 2)}}$ (모두 mm)` }, { l: '중앙 극대의 폭', u: 'mm', v: 2 * z, tol: z * 0.06, s: '첫 극소까지 거리의 2배다.' }];
+      return [{ l: '밝은 무늬의 간격', u: 'mm', v: s, tol: s * 0.03, s: `$s=\\dfrac{\\lambda D}{d}=\\dfrac{${q.L}\\times10^{-6}\\times${f(q.D * 1000, 0)}}{${f(q.d, 2)}}$ (모두 mm)` }, { l: '중앙 회절 극대 안의 밝은 무늬 수', u: '개', v: 2 * k + 1, tol: 0.1, s: `$\\dfrac db=${f(q.d / q.b, 1)}$이므로 ${k}번째까지 보인다. 중앙을 더해 $2\\times${k}+1$개다.` }];
+    },
+    before: (q, W, F, m) => slitPlot(q, 0, F, m), dur: () => 4, draw: (q, t, W, T, m, F) => slitPlot(q, t / T, F, m),
+    see: (m) => (m === '0' ? '중앙 극대는 옆 극대보다 두 배 넓고 훨씬 밝다. 슬릿을 좁히면 무늬가 넓어진다.' : '점선이 슬릿 하나의 회절 무늬(포락선)다. 점선이 0이 되는 자리의 밝은 무늬는 사라진다. 슬릿 간격은 촘촘함을, 슬릿 폭은 점선의 너비를 정한다.'),
+  },
+  grat: {
+    t: '회절 격자', d: '파장과 1 mm당 선의 수를 보고 첫 극대의 각과 극대의 개수를 예측한다.',
+    p: { L: ['파장', 'nm', 400, 700, 10], N: ['1 mm당 선의 수', 'mm⁻¹', 100, 1200, 50] },
+    fresh: () => ({ L: rng(410, 690, 10), N: rng(250, 1000, 50) }),
+    ask: (q) => { const x = 1e6 / q.N / q.L, n = orders(q.N, q.L), a = (Math.asin(1 / x) * 180) / Math.PI; return [{ l: '1차 극대의 각', u: '°', v: a, tol: 0.5, s: `$\\sin\\theta=\\dfrac\\lambda d=\\dfrac{${q.L}}{${f(1e6 / q.N, 0)}}$ (모두 nm)` }, { l: '극대의 총 개수', u: '개', v: 2 * n + 1, tol: 0.1, s: `$\\dfrac d\\lambda=${f(x, 2)}$이므로 가장 큰 차수는 ${n}이다. $2\\times${n}+1$` }]; },
+    before: (q) => gratBox(q, 0, false), dur: () => 4, draw: (q, t, W, T) => gratBox(q, t / T, true),
+    see: '차수가 커질수록 이웃한 극대 사이의 각이 벌어진다. $\\sin\\theta$가 차수에 비례하고 각은 비례하지 않기 때문이다. $\\sin\\theta$가 1을 넘는 차수는 없다.',
+  },
 };
+function rayBox(q, z, show) {
+  const R = snell(q.n, q.m, q.a), D = Math.PI / 180, cx = 210, cy = 150, L = 135, dir = (a, up) => [Math.sin(a * D), (up ? -1 : 1) * Math.cos(a * D)], ln = (c, x1, y1, x2, y2) => `<path class="${c}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;
+  // 파면: 광선을 따라 간격 lam마다 짧은 수직선. o는 앞으로 밀린 거리
+  const fr = (x0, y0, [u, v], lam, o, max) => { let s = ''; for (let r = o % lam; r <= max; r += lam) if (r >= 0) { const x = x0 + u * r, y = y0 + v * r; s += ln('axl', x - v * 9, y + u * 9, x + v * 9, y - u * 9); } return s; };
+  const inn = dir(q.a, true), sx = cx - inn[0] * L, sy = cy - inn[1] * L, l1 = 30 / q.n, l2 = 30 / q.m, p = Math.min(1, z * 3), g = Math.max(0, Math.min(1, z * 3 - 1)), o = z * 240;
+  const lb = (a) => (a < 45 ? a + 24 : a / 2) * D, arc = (a, r, up, left) => { const x = (left ? -1 : 1) * Math.sin(a * D) * r, y = (up ? -1 : 1) * Math.cos(a * D) * r; return `<path class="axl" d="M${cx} ${cy + (up ? -r : r)}A${r} ${r} 0 0 ${up === !left ? 1 : 0} ${(cx + x).toFixed(1)} ${(cy + y).toFixed(1)}"/>`; };
+  let s = `<rect x="0" y="${cy}" width="420" height="150" class="med" opacity="${((q.n - 1) * 0.22 + 0.04).toFixed(2)}"/><rect x="0" y="0" width="420" height="${cy}" class="med" opacity="${((q.m - 1) * 0.22 + 0.04).toFixed(2)}"/><path class="axl" d="M0 ${cy}H420"/><path class="gh" d="M${cx} 8V292"/>`;
+  s += ln('cv', sx, sy, sx + inn[0] * L * (show ? p : 1), sy + inn[1] * L * (show ? p : 1)) + arc(q.a, 34, false, true) + `<text class="tx" x="${cx - Math.sin(lb(q.a)) * 60}" y="${cy + 6 + Math.cos(lb(q.a)) * 60}" text-anchor="middle">${q.a}°</text>`;
+  if (show) {
+    s += fr(sx, sy, inn, l1, o * (l1 / 30), L * p - 2);
+    if (g > 0) { const b = dir(q.a, false); s += ln(R.r === null ? 'cv' : 'c2', cx, cy, cx + b[0] * L * g, cy + b[1] * L * g); if (R.r === null) s += fr(cx, cy, b, l1, o * (l1 / 30), L * g - 2); }
+    if (g > 0 && R.r !== null) { const b = dir(R.r, true); s += ln('cv', cx, cy, cx + b[0] * L * g, cy + b[1] * L * g) + fr(cx, cy, b, l2, o * (l2 / 30), L * g - 2) + arc(R.r, 34, true, false) + `<text class="tx" x="${cx + Math.sin(lb(R.r)) * 66}" y="${cy + 6 - Math.cos(lb(R.r)) * 66}" text-anchor="middle">${f(R.r)}°</text>`; }
+  }
+  return `<svg class="plot cir ray" viewBox="0 0 420 300" role="img" aria-label="경계면을 지나는 광선">${s}<text class="tx" x="8" y="20">위 n = ${f(q.m, 2)}</text><text class="tx" x="8" y="291">아래 n = ${f(q.n, 2)}</text></svg>`;
+}
+const HUE = [[400, 275], [450, 235], [490, 190], [520, 130], [570, 75], [590, 50], [620, 15], [650, 0], [701, 0]], hue = (L) => { const i = HUE.findIndex((h) => h[0] > L), [a, x] = HUE[i - 1], [b, y] = HUE[i]; return `hsl(${Math.round(x + ((y - x) * (L - a)) / (b - a))} 90% 50%)`; };
+function slitPlot(q, z, w, m) {
+  const L = q.L * 1e-6, D = q.D * 1e3, e = (L * D) / q.b, X = e * 2.6, N = m === '0' ? 1 : 2, I = (x, k = N) => slits(x / D, q.b, q.d, k, L), n = 520, G = Array.from({ length: n + 1 }, (_, i) => -X + (2 * X * i) / n), on = G.filter((x) => z > 0 && Math.abs(x) <= X * z + 1e-9);
+  const M = 150, strip = `<svg class="plot" viewBox="0 0 ${w} 44" role="img" aria-label="스크린의 무늬"><rect class="dark" x="50" y="4" width="${w - 66}" height="36"/>${z > 0 ? Array.from({ length: M }, (_, i) => { const x = -X + (2 * X * (i + 0.5)) / M; return Math.abs(x) <= X * z ? `<rect x="${(50 + ((w - 66) * i) / M).toFixed(1)}" y="4" width="${((w - 66) / M + 0.4).toFixed(2)}" height="36" fill="${hue(q.L)}" opacity="${Math.min(1, I(x) ** 0.45).toFixed(3)}"/>` : ''; }).join('') : ''}</svg>`;
+  return frame({ xr: [-X, X], yr: [0, 1.05], xl: '중앙에서 잰 거리 / mm', yl: '상대 세기', w, h: 270 }, (x, y) => (on.length > 1 ? (N > 1 ? `<path class="c2" d="${path(on.map((v) => [v, I(v, 1)]), x, y)}"/>` : '') + `<path class="cv thin" d="${path(on.map((v) => [v, I(v)]), x, y)}"/>` : '')) + strip;
+}
+function gratBox(q, z, show) {
+  const n = orders(q.N, q.L), cx = 60, cy = 160, R = 300, k = show ? z * (n + 1) : -1; let s = `<path class="gh" d="M${cx} ${cy - 150}V${cy + 150}"/><path class="res" stroke-dasharray="3 3" d="M${cx} ${cy - 40}V${cy + 40}"/><path class="axl" d="M8 ${cy}H${cx}"/><text class="tx" x="8" y="${cy - 8}">빛</text>`;
+  for (let i = 0; i <= n; i++) { const g = Math.max(0, Math.min(1, k - i + 0.3)); if (g <= 0) break; const a = Math.asin((i * q.L * q.N) / 1e6), r = R * g; for (const d of i ? [1, -1] : [1]) { const c = Math.cos(a), y = Math.sin(a) * d, lim = Math.min(r, y ? 146 / Math.abs(y) : r); s += `<path fill="none" stroke="${hue(q.L)}" stroke-width="3" d="M${cx} ${cy}L${(cx + c * lim).toFixed(1)} ${(cy - y * lim).toFixed(1)}"/>`; if (g === 1 && (d === 1)) s += `<text class="tx" x="${(cx + c * (lim + 8)).toFixed(1)}" y="${(cy - y * (lim - 4) + (i ? 2 : 5)).toFixed(1)}">${i ? `${i}차 ${f((a * 180) / Math.PI)}°` : '중앙'}</text>`; } }
+  return `<svg class="plot cir" viewBox="0 0 460 320" role="img" aria-label="격자에서 나오는 극대의 방향">${s}</svg>`;
+}
 function wavePlot(q, z, w, full, show, m) {
   const a = -q.L * 0.6, X = [a, Math.max(q.d + q.L * 0.4, a + q.L * 2)], y = (x) => wave(q.A, q.L, x, z, q.ph), g = Array.from({ length: 161 }, (_, i) => X[0] + ((X[1] - X[0]) * i) / 160), pq = [['P', 0, 'dt'], ['Q', q.d, 'pt']];
   const med = (() => { const n = full < 500 ? 40 : 60, W0 = full, S = (W0 - 40) / (X[1] - X[0]), px = (x) => 20 + (x - X[0]) * S, h = (q.L * S) / 9 / q.A; if (m === '0') return ''; return `<svg class="plot" viewBox="0 0 ${W0} 70" role="img" aria-label="종파가 지나는 매질">${Array.from({ length: n + 1 }, (_, i) => X[0] + ((X[1] - X[0]) * i) / n).map((x) => `<path class="axl" d="M${px(x) + y(x) * h} 12V52"/>`).join('')}${pq.map(([t, x]) => `<circle class="${t === 'P' ? 'dt' : 'pt'}" cx="${px(x) + y(x) * h}" cy="32" r="6"/><text class="tx" x="${px(x)}" y="67" text-anchor="middle">${t}</text>`).join('')}</svg>`; })();
@@ -248,11 +307,11 @@ export function mount(box, id) {
   const play = () => { const T = D.dur(q, mode); cancelAnimationFrame(raf); if (still) { t = T; paint(); return; } t = 0; playing = true; let last = 0; const k = Math.max(1, T / 5); const go = (n) => { if (last) t = Math.min(T, t + ((n - last) / 1000) * k); last = n; paint(); if (t < T) raf = requestAnimationFrame(go); else playing = false; }; raf = requestAnimationFrame(go); };
   const reveal = (ans) => {
     shown = true; const Q = D.ask(q, mode); let ok = 0;
-    const rows = Q.map((a, i) => { const g = ans?.[i], r = !ans ? null : a.o ? g === a.v : Math.abs(g - a.v) <= Math.max(a.tol, Math.abs(a.v) * 0.03); if (r) ok++; const n = Math.abs(a.v) < 1 || a.u === 's' ? 2 : 1; return `<tr><th scope="row">${a.l}</th><td>${ans ? (a.o ? g : f(g, n)) : '—'}</td><td><b>${a.o ? a.v : `${f(a.v, n)} ${a.u}`}</b></td><td class="${r === null ? '' : r ? 'ok' : 'no'}">${r === null ? '' : r ? '맞음' : '다름'}</td></tr><tr class="why"><td colspan="4">${inl(a.s)}</td></tr>`; }).join('');
+    const rows = Q.map((a, i) => { const g = ans?.[i], r = !ans ? null : a.o ? g === a.v : Math.abs(g - a.v) <= Math.max(a.tol, Math.abs(a.v) * 0.03); if (r) ok++; const n = a.u === '개' ? 0 : Math.abs(a.v) < 1 || a.u === 's' ? 2 : 1; return `<tr><th scope="row">${a.l}</th><td>${ans ? (a.o ? g : f(g, n)) : '—'}</td><td><b>${a.o ? a.v : `${f(a.v, n)} ${a.u}`}</b></td><td class="${r === null ? '' : r ? 'ok' : 'no'}">${r === null ? '' : r ? '맞음' : '다름'}</td></tr><tr class="why"><td colspan="4">${inl(a.s)}</td></tr>`; }).join('');
     $('.pred').innerHTML = ''; $('.simout').innerHTML = `<div class="tw"><table><thead><tr><th scope="col">양</th><th scope="col">예측</th><th scope="col">계산</th><th scope="col"></th></tr></thead><tbody>${rows}</tbody></table></div><p class="see">${inl(typeof D.see === 'function' ? D.see(mode) : D.see)}</p><div class="row"><button type="button" class="btn pri" data-x="new">새 값으로 다시</button><button type="button" class="btn" data-x="play">움직임 다시 보기</button></div>`; play();
   };
   box.onsubmit = (e) => { e.preventDefault(); const fd = new FormData(e.target), Q = D.ask(q, mode), a = Q.map((x, i) => { const v = fd.get('p' + i); return x.o ? v : v?.trim() ? parseNum(v) : null; }); if (a.some((v) => v === null || v === undefined)) { box.querySelector('.msg').textContent = '모든 칸에 예측을 적거나 막힘을 누른다.'; return; } reveal(a); };
-  box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { mode = b.dataset.m; reset(); } else if (b.dataset.x === 'new') { reset(D.fresh()); } else if (b.dataset.x === 'stuck') reveal(null); else if (b.dataset.x === 'play') play(); };
+  box.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { mode = b.dataset.m; reset(D.byMode ? D.fresh(mode) : undefined); } else if (b.dataset.x === 'new') { reset(D.fresh(mode)); } else if (b.dataset.x === 'stuck') reveal(null); else if (b.dataset.x === 'play') play(); };
   box.oninput = (e) => { const k = e.target.dataset?.k; if (!k) return; q = { ...q, [k]: +e.target.value }; const [, u, , , s] = D.p[k]; e.target.closest('.rng').querySelector('output').textContent = `${f(q[k], s < 0.1 ? 2 : s < 1 ? 1 : 0)} ${u}`; if (shown) { cancelAnimationFrame(raf); shown = false; form(); } t = 0; paint(); };
   const ro = new ResizeObserver(() => { if (!playing) paint(); }); ro.observe(box); reset();
   return () => { cancelAnimationFrame(raf); ro.disconnect(); box.onsubmit = box.onclick = box.oninput = null; };

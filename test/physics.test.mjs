@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot, pair, cell, shm, shmE, wave } from '../src/physics.js';
+import { suvat, areas, shoot, G, mix, iceMix, ICE, planck, balance, gasStep, maxwell, vrms, RG , process as proc, carnot, pair, cell, shm, shmE, wave, snell, slits, orders } from '../src/physics.js';
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
 test('등가속도 운동: v² = u² + 2as', () => { for (const [u, a, t] of [[5, -2, 4], [-8, 1.5, 6], [0, 3, 2]]) { const r = suvat(u, a, t); near(r.v ** 2, u * u + 2 * a * r.s, 1e-9); } assert.equal(suvat(5, -2, 2).turn, null); near(suvat(5, -2, 4).turn, 2.5, 1e-12); assert.equal(suvat(5, 0, 4).turn, null); });
@@ -21,3 +21,5 @@ test('저항 둘의 회로: 전하와 에너지 보존', () => { for (const m of
 test('전지: 외부 일률은 R = r에서 최대, 효율 50%', () => { const p = cell(9, 3, 3); for (const R of [2.9, 3.1, 1, 9]) assert.ok(cell(9, 3, R).P < p.P); near(p.eff, 0.5, 1e-12); near(cell(9, 3, 6).P, 6, 1e-12); });
 test('단순조화운동: a = −ω²x, 도함수, v² = ω²(x0² − x²)', () => { for (const t of [0.1, 0.7, 1.9]) { const s = shm(0.2, 3, t, 0.4), h = 1e-5; near(s.a, -9 * s.x, 1e-12); near((shm(0.2, 3, t + h, 0.4).x - shm(0.2, 3, t - h, 0.4).x) / (2 * h), s.v, 1e-8); near(s.v ** 2, 9 * (0.04 - s.x ** 2), 1e-12); } const E = shmE(2, 3, 0.2, 0.2 / Math.SQRT2); near(E.k, E.p, 1e-12); });
 test('진행파: 한 주기에 한 파장, 오른쪽 점은 늦게 되풀이한다', () => { for (const x of [0, 3, 7.5]) { near(wave(5, 20, x, 1.3, 0.4), wave(5, 20, x + 20, 2.3, 0.4), 1e-9); near(wave(5, 20, x + 5, 0.75, 0.4), wave(5, 20, x, 0.5, 0.4), 1e-9); } });
+test('스넬의 법칙: 되돌아가면 처음 각, 임계각에서 90°', () => { const r = snell(1, 1.5, 40).r; near(snell(1.5, 1, r).r, 40, 1e-9); const c = snell(1.5, 1.2, 10).c; near(snell(1.5, 1.2, c - 1e-9).r, 90, 0.01); assert.equal(snell(1.5, 1.2, c + 0.1).r, null); assert.equal(snell(1, 1.5, 89).c, null); });
+test('슬릿: 첫 극소, 밝은 무늬, 사라진 차수, 슬릿을 직접 더한 값', () => { const b = 0.1, d = 0.4, L = 5e-4; near(slits(L / b, b, d, 1, L), 0, 1e-12); near(slits(L / d, b, 0.4, 2, L), slits(L / d, b, d, 1, L), 1e-9); near(slits((4 * L) / d, b, d, 2, L), 0, 1e-12); for (const [s, N] of [[0.0007, 2], [0.0021, 5]]) { let re = 0, im = 0, n = 2000; for (let j = 0; j < N; j++) for (let i = 0; i < n; i++) { const p = (2 * Math.PI * (j * d + ((i + 0.5) / n) * b) * s) / L; re += Math.cos(p); im += Math.sin(p); } near(slits(s, b, d, N, L), (re * re + im * im) / (N * n) ** 2, 1e-6); } assert.equal(orders(500, 500), 4); assert.equal(orders(600, 500), 3); });
