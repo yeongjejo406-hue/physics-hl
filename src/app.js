@@ -100,15 +100,16 @@ function steps(p) {
 }
 const sig = (v) => { const a = Math.abs(v); if (a && (a >= 1e5 || a < 1e-3)) { const [m, e] = v.toExponential(3).split('e'); return `${m.replace(/\.?0+$/, '')}×10^${+e}`; } return String(+(+v).toPrecision(4)).replace('-', '−'); };
 /** 검산 결과 한 줄: 코드로 계산한 값과 교과서 정답을 나란히 보여 준다 */
-const checked = (p) => (p.chk === 'none' ? '교과서 정답집에 답이 없는 문항이다. 코드로 계산한 값만 있다.' : p.t === 'mcq' ? '교과서 정답과 같다.' : p.t !== 'num' ? '' : `검산: 코드 계산값 ${sig(p.v)}, 교과서 정답 ${typeof p.bk === 'number' ? sig(p.bk) : p.bk}. ${p.chk === 'range' ? '그래프를 읽는 문항이라 조금 다를 수 있다.' : '같은 유효숫자로 반올림하면 같다.'}`);
+const checked = (p) => (p.chk === 'none' ? '교과서 정답집에 답이 없는 문항이다. 코드로 계산한 값만 있다.' : p.t === 'mcq' ? '교과서 정답과 같다.' : p.t !== 'num' ? '' : `검산: 코드 계산값 ${sig(p.v)}, 교과서 정답 ${typeof p.bk === 'number' ? sig(p.bk) : p.bk}. ${p.chk === 'err' ? '서로 다르다. 다시 확인해도 교과서 정답 쪽이 맞지 않는다. 까닭은 풀이에 있다.' : p.chk === 'range' ? '그래프를 읽는 문항이라 조금 다를 수 있다.' : '같은 유효숫자로 반올림하면 같다.'}`);
 const when = (d) => (d === day() ? '오늘' : `${+d.slice(5, 7)}월 ${+d.slice(8)}일`);
+const plain = (s) => s.replace(/\$/g, '');
 function part(p, a, I) {
   const lb = p.l || p.k, one = I.p.length === 1, ko = U.ko || a?.r, H = U.h[p.k] || 0, open = !!a?.r || a?.w;
-  const head = `<h2>${one ? '답' : esc(lb)}${p.g ? '<em class="tag">그래프 읽기</em>' : ''}${ko ? `<small>${esc(p.ko)}</small>` : ''}</h2>`;
+  const head = `<h2>${one ? '답' : esc(lb)}${p.g ? '<em class="tag">그래프 읽기</em>' : ''}${ko ? `<small>${inl(p.ko)}</small>` : ''}</h2>`;
   const nm = `v-${p.k}`, val = esc(a?.v ?? U['d' + p.k] ?? '');
-  const inp = p.t === 'mcq' ? `<div class="opts" role="radiogroup" aria-label="${esc(p.ko)}">${[...p.o].map((o) => `<label><input type="radio" name="${nm}" value="${o}"${a?.v === o ? ' checked' : ''}${open ? ' disabled' : ''}><span>${o}</span></label>`).join('')}</div>`
-    : p.t === 'num' ? `<label class="fld"><span class="vh">${esc(p.ko)}</span><span class="box"><input name="${nm}" value="${val}" inputmode="text" autocomplete="off" autocapitalize="none"${open ? ' readonly' : ''}><em>${esc(p.u)}</em></span></label>`
-      : `<label class="fld"><span class="vh">${esc(p.ko)}</span><textarea name="${nm}" rows="3" placeholder="${p.t === 'sketch' ? '종이에 그린 뒤 축, 모양, 주요 값을 적는다' : '문장으로 적는다'}"${open ? ' readonly' : ''}>${val}</textarea></label>`;
+  const inp = p.t === 'mcq' ? `<div class="opts" role="radiogroup" aria-label="${esc(plain(p.ko))}">${[...p.o].map((o) => `<label><input type="radio" name="${nm}" value="${o}"${a?.v === o ? ' checked' : ''}${open ? ' disabled' : ''}><span>${o}</span></label>`).join('')}</div>`
+    : p.t === 'num' ? `<label class="fld"><span class="vh">${esc(plain(p.ko))}</span><span class="box"><input name="${nm}" value="${val}" inputmode="text" autocomplete="off" autocapitalize="none"${open ? ' readonly' : ''}><em>${esc(p.u)}</em></span></label>`
+      : `<label class="fld"><span class="vh">${esc(plain(p.ko))}</span><textarea name="${nm}" rows="3" placeholder="${p.t === 'sketch' ? '종이에 그린 뒤 축, 모양, 주요 값을 적는다' : '문장으로 적는다'}"${open ? ' readonly' : ''}>${val}</textarea></label>`;
   const hint = !open && p.h.length ? `${H ? `<ol class="hints">${p.h.slice(0, H).map((h) => `<li>${inl(h)}</li>`).join('')}</ol>` : ''}` : '';
   const btn = open ? '' : `<div class="row"><button type="submit" class="btn pri">${p.t === 'num' || p.t === 'mcq' ? '답 확인' : '내 답과 비교'}</button>${p.h.length > H ? `<button type="button" class="btn" data-x="hint" data-k="${p.k}">힌트 ${H + 1}/${p.h.length}</button>` : ''}<button type="button" class="btn" data-x="stuck" data-k="${p.k}">막힘</button></div><p class="msg" role="status"></p>`;
   const verdict = !open ? '' : a.r === 'stuck' ? '<p class="vd st0">막힘으로 표시했다. 풀이를 한 단계씩 열면서 막힌 곳을 찾는다.</p>' : a.r === 'ok' ? '<p class="vd ok">맞음</p>' : a.r === 'no' ? `<p class="vd no">틀림${a.g ? `<span>${inl(a.g)}</span>` : ''}</p>` : '';

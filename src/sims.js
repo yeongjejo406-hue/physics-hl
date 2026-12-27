@@ -1,5 +1,5 @@
 // 예측 모드 시뮬레이션: 값을 먼저 적거나 '막힘'을 눌러야 결과가 보인다.
-import { suvat, areas, shoot as calc } from './physics.js';
+import { suvat, areas, shoot as calc, mix, iceMix, ICE, planck } from './physics.js';
 import { frame, path } from './plot.js';
 import { inl } from './text.js';
 import { parseNum } from './grade.js';
@@ -55,7 +55,41 @@ export const SIMS = {
     },
     see: (m) => (m === '1' ? '빨간 선이 공기 저항이 있을 때, 파란 점선이 없을 때다. 저항은 속력의 제곱에 비례한다고 놓았다(계수 0.02 m⁻¹).' : '수평 화살표의 길이는 변하지 않고 연직 화살표만 일정하게 변한다.'),
   },
+  mix: {
+    t: '섞은 뒤의 온도', d: '뜨거운 금속을 찬물에 넣는다. 질량과 비열을 보고 최종 온도와 어느 쪽의 온도가 더 많이 변하는지를 예측한다. 물의 비열은 4200 J kg⁻¹ K⁻¹이다.',
+    p: { m: ['금속의 질량', 'g', 50, 500, 50], c: ['금속의 비열', 'J kg⁻¹ K⁻¹', 100, 1000, 50], T: ['금속의 처음 온도', '°C', 50, 300, 10], w: ['물의 질량', 'g', 100, 500, 50], u: ['물의 처음 온도', '°C', 5, 40, 5] },
+    fresh: () => ({ m: rng(100, 500, 50), c: rng(150, 1000, 50), T: rng(80, 300, 10), w: rng(100, 400, 50), u: rng(5, 30, 5) }),
+    ask: (q) => { const A = (q.m / 1000) * q.c, B = (q.w / 1000) * 4200, T = mix(A, q.T, B, q.u); return [{ l: '최종 온도', u: '°C', v: T, tol: 0.6, s: `$${f(A, 1)}\\,(${q.T}-T)=${f(B, 0)}\\,(T-${q.u})$. 양쪽의 수는 $mc$다.` }, { l: '온도가 더 많이 변하는 쪽', o: ['금속', '물', '같다'], v: Math.abs(A - B) < 1e-9 ? '같다' : A < B ? '금속' : '물', s: `$mc$가 작은 쪽이 더 많이 변한다. 금속 $${f(A, 0)}$, 물 $${f(B, 0)}\\,\\mathrm{J\\,K^{-1}}$` }, { l: '물이 얻은 에너지', u: 'kJ', v: (B * (T - q.u)) / 1000, tol: 0.2, s: `$Q=mc\\Delta T=${f(B, 0)}\\times(${f(T)}-${q.u})$. 금속이 잃은 에너지와 같다.` }]; },
+    before: (q, W, F) => mixPlot(q, 0, F, false), dur: () => 4, draw: (q, t, W, T, m, F) => mixPlot(q, t / T, F, true),
+    see: '빨간 선이 금속, 파란 점선이 물이다. 두 선은 가운데가 아니라 $mc$가 큰 쪽의 처음 온도에 가까운 곳에서 만난다. 시간축은 모양만 나타내며 실제 속도는 접촉 상태에 따라 다르다.',
+  },
+  ice: {
+    t: '물에 얼음 넣기', d: '얼음이 모두 녹는지와 최종 온도를 예측한다. 얼음의 비열 2100, 물의 비열 4200 J kg⁻¹ K⁻¹, 융해 비잠열 334 kJ kg⁻¹이다.',
+    p: { w: ['물의 질량', 'g', 100, 500, 50], u: ['물의 온도', '°C', 5, 60, 5], m: ['얼음의 질량', 'g', 10, 250, 10], i: ['얼음의 온도', '°C', -30, 0, 5] },
+    fresh: () => ({ w: rng(150, 400, 50), u: rng(10, 40, 5), m: rng(20, 200, 10), i: rng(-20, 0, 5) }),
+    ask: (q) => { const r = iceMix(q.w / 1000, q.u, q.m / 1000, q.i), a = ((q.m / 1000) * ICE.ci * -q.i) / 1000, b = ((q.m / 1000) * ICE.L) / 1000, h = ((q.w / 1000) * ICE.cw * q.u) / 1000; return [{ l: '얼음이 모두 녹는가?', o: ['모두 녹는다', '남는다'], v: r.left > 1e-9 ? '남는다' : '모두 녹는다', s: `물이 $0\\,^\\circ\\mathrm C$까지 식으며 줄 수 있는 에너지 $${f(h)}\\,\\mathrm{kJ}$, 얼음을 데우고 녹이는 데 드는 에너지 $${f(a)}+${f(b)}=${f(a + b)}\\,\\mathrm{kJ}$` }, { l: '최종 온도', u: '°C', v: r.T, tol: 0.4, s: r.left > 1e-9 ? '얼음과 물이 함께 있으므로 $0\\,^\\circ\\mathrm C$이다.' : `$T=\\dfrac{(${f(h)}-${f(a + b)})\\times10^3}{${f((q.w + q.m) / 1000, 2)}\\times4200}$` }, { l: '남은 얼음의 질량', u: 'g', v: r.left * 1000, tol: 3, s: r.left > 1e-9 ? `$${q.m}\\,\\mathrm g$에서 녹은 $\\dfrac{(${f(h)}-${f(a)})\\times10^3}{334\\,000}\\,\\mathrm{kg}$을 뺀다.` : '모두 녹아 남지 않는다.' }]; },
+    before: (q, W, F) => icePlot(q, 0, F, false), dur: () => 4.5, draw: (q, t, W, T, m, F) => icePlot(q, t / T, F, true),
+    see: '파란 점선이 물, 빨간 선이 얼음이다. 얼음이 녹는 동안 빨간 선은 $0\\,^\\circ\\mathrm C$에 머문다. 가로축은 옮겨 간 에너지의 비율이다.',
+  },
+  bb: {
+    t: '흑체의 스펙트럼', d: '흑체의 온도를 올리면 봉우리의 파장과 전체 일률이 어떻게 바뀌는지 예측한다.',
+    p: { a: ['처음 온도', 'K', 2000, 8000, 250], b: ['나중 온도', 'K', 2000, 8000, 250] },
+    fresh: () => { let q; do q = { a: rng(2500, 5500, 250), b: rng(3000, 8000, 250) }; while (q.b < q.a + 500 || q.b > 1.7 * q.a); return q; },
+    ask: (q) => { const l = 2.9e6 / q.b; return [{ l: '나중 온도에서 봉우리의 파장', u: 'nm', v: l, tol: 12, s: `$\\lambda_\\text{max}=\\dfrac{2.9\\times10^{-3}}{${q.b}}$` }, { l: '그 봉우리가 있는 영역', o: ['자외선', '가시광선', '적외선'], v: l < 400 ? '자외선' : l > 700 ? '적외선' : '가시광선', s: '가시광선은 약 400~700 nm다.' }, { l: '1 m²가 내는 일률은 처음의 몇 배인가?', u: '배', v: (q.b / q.a) ** 4, tol: 0.1, s: `$\\left(\\dfrac{${q.b}}{${q.a}}\\right)^4$` }]; },
+    before: (q, W, F) => bbPlot(q, 0, F, false), dur: () => 4, draw: (q, t, W, T, m, F) => bbPlot(q, t / T, F, true),
+    see: '파란 점선이 처음 온도, 빨간 선이 나중 온도의 스펙트럼이다. 빨간 선은 모든 파장에서 처음과 달라지고, 봉우리는 온도가 높을수록 왼쪽으로 간다. 세로축은 두 온도에 같은 눈금을 쓴다. 색띠는 가시광선이다.',
+  },
 };
+function mixPlot(q, k, w, show) { const A = (q.m / 1000) * q.c, B = (q.w / 1000) * 4200, T = mix(A, q.T, B, q.u), g = Array.from({ length: 61 }, (_, i) => i / 60).filter((z) => z <= k + 1e-9), e = (z) => Math.exp(-5 * z); return frame({ xr: [0, 1], yr: pad(Math.min(0, q.u), q.T), xl: '시간 (상대값)', yl: '온도 / °C', w, h: 290 }, (x, y) => (show ? `<path class="cv" d="${path(g.map((z) => [z, T + (q.T - T) * e(z)]), x, y)}"/><path class="c2" d="${path(g.map((z) => [z, T + (q.u - T) * e(z)]), x, y)}"/>` : '') + `<circle class="dt" cx="${x(0)}" cy="${y(q.T)}" r="5"/><circle class="dt" cx="${x(0)}" cy="${y(q.u)}" r="5"/>`); }
+function icePlot(q, k, w, show) {
+  const mw = q.w / 1000, mi = q.m / 1000, r = iceMix(mw, q.u, mi, q.i), E = mw * ICE.cw * (q.u - r.T), warm = mi * ICE.ci * -q.i, melt = (mi - r.left) * ICE.L;
+  const ice = (e) => (e < warm ? q.i + e / (mi * ICE.ci) : e < warm + melt || r.left > 1e-9 ? 0 : (e - warm - melt) / (mi * ICE.cw)), g = Array.from({ length: 121 }, (_, i) => i / 120).filter((z) => z <= k + 1e-9);
+  return frame({ xr: [0, 1], yr: pad(Math.min(q.i, 0), q.u), xl: '옮겨 간 에너지의 비율', yl: '온도 / °C', w, h: 290 }, (x, y) => (show ? `<path class="cv" d="${path(g.map((z) => [z, ice(z * E)]), x, y)}"/><path class="c2" d="${path(g.map((z) => [z, q.u - (z * E) / (mw * ICE.cw)]), x, y)}"/>` : '') + `<circle class="dt" cx="${x(0)}" cy="${y(q.u)}" r="5"/><circle class="dt" cx="${x(0)}" cy="${y(q.i)}" r="5"/>`);
+}
+function bbPlot(q, k, w, show) {
+  const N = 150, g = Array.from({ length: N + 1 }, (_, i) => 60 + (i / N) * 2440), S = (T) => g.map((l) => [l, planck(l, T)]), now = q.a + (q.b - q.a) * k, m = Math.max(planck(2.9e6 / q.a, q.a), show ? planck(2.9e6 / q.b, q.b) : 0) * 1.08, C = [['400', '450', '#6a3fd1'], ['450', '500', '#2368e0'], ['500', '570', '#1f9d55'], ['570', '590', '#e2c21c'], ['590', '620', '#e8871e'], ['620', '700', '#d23b2a']];
+  return frame({ xr: [0, 2500], yr: [0, 1], xl: '파장 / nm', yl: '세기 (상대값)', w, h: 300 }, (x, y) => C.map(([a, b, c]) => `<rect x="${x(+a)}" y="${y(1)}" width="${x(+b) - x(+a)}" height="${y(0) - y(1)}" fill="${c}" opacity=".16"/>`).join('') + `<path class="c2" d="${path(S(q.a).map(([l, v]) => [l, v / m]), x, y)}"/>` + (show ? `<path class="cv" d="${path(S(now).map(([l, v]) => [l, v / m]), x, y)}"/><circle class="dt" cx="${x(2.9e6 / now)}" cy="${y(planck(2.9e6 / now, now) / m)}" r="5"/>` : ''));
+}
 const arrow = (x1, y1, x2, y2) => { const d = Math.hypot(x2 - x1, y2 - y1); if (d < 4) return ''; const a = Math.atan2(y2 - y1, x2 - x1), h = 8, q = (s) => `${x2 - h * Math.cos(a + s)} ${y2 - h * Math.sin(a + s)}`; return `<path class="ar" d="M${x1} ${y1}L${x2} ${y2}M${q(0.45)}L${x2} ${y2}L${q(-0.45)}"/>`; };
 function track(xr, x, v, vmax) { const w = 640, X = (z) => 104 + ((z - xr[0]) / (xr[1] - xr[0])) * (w - 208), px = X(x), L = (v / vmax) * 90; return `<svg class="plot trk" viewBox="0 0 ${w} 64" role="img" aria-label="직선 위의 물체"><path class="axl" d="M12 46H${w - 12}M${X(0)} 40V52"/><circle class="dt" cx="${px}" cy="37" r="8"/>${arrow(px, 18, px + L, 18)}</svg>`; }
 function vtPlot(q, z, W, show) {

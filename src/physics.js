@@ -24,3 +24,17 @@ export function shoot(u, deg, h0, k = 0, dt = 0.002) {
   }
   return { P, T: t, H, R: y[0], v: Math.hypot(y[2], y[3]) };
 }
+
+/** 단열된 두 물체가 이르는 온도. C1, C2는 질량×비열 */
+export const mix = (C1, T1, C2, T2) => (C1 * T1 + C2 * T2) / (C1 + C2);
+export const ICE = { ci: 2100, cw: 4200, L: 334000 };
+/** 물(mw kg, Tw °C)에 얼음(mi kg, Ti ≤ 0 °C)을 넣었을 때의 최종 온도와 남은 얼음의 질량 */
+export function iceMix(mw, Tw, mi, Ti) {
+  const { ci, cw, L } = ICE, have = mw * cw * Tw, warm = mi * ci * -Ti;
+  if (have >= warm + mi * L) return { T: (have - warm - mi * L) / ((mw + mi) * cw), left: 0 };
+  if (have >= warm) return { T: 0, left: mi - (have - warm) / L };
+  const need = warm - have; // 물이 얼기 시작한다
+  return need <= mw * L ? { T: 0, left: mi + need / L } : { T: -(need - mw * L) / ((mw + mi) * ci), left: mw + mi };
+}
+/** 흑체 스펙트럼(파장 nm, 온도 K). 비교용이라 상수 배는 뺐다 */
+export const planck = (nm, T) => { const x = 1.438777e7 / (nm * T); return x > 600 ? 0 : 1 / ((nm / 1000) ** 5 * Math.expm1(x)); };
