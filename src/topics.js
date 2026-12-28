@@ -5,8 +5,11 @@ export const UNITS = [
   { k: 'C', n: '파동 현상', t: [['C.1', '단진동', 'Simple harmonic motion'], ['C.2', '파동 모형', 'Wave model'], ['C.3', '파동 현상', 'Wave phenomena'], ['C.4', '정상파와 공명', 'Standing waves and resonance'], ['C.5', '도플러 효과', 'Doppler effect'], ['C.E', '단원 끝 문항', 'End-of-theme questions']] },
   { k: 'D', n: '장', t: [['D.1', '중력장', 'Gravitational fields'], ['D.2', '전기장과 자기장', 'Electric and magnetic fields'], ['D.3', '전자기장 속의 운동', 'Motion in electromagnetic fields'], ['D.4', '유도', 'Induction'], ['D.E', '단원 끝 문항', 'End-of-theme questions']] },
   { k: 'E', n: '핵물리와 양자물리', t: [['E.1', '원자의 구조', 'Structure of the atom'], ['E.2', '양자물리', 'Quantum physics'], ['E.3', '방사성 붕괴', 'Radioactive decay'], ['E.4', '핵분열', 'Fission'], ['E.5', '핵융합과 별', 'Fusion and stars'], ['E.E', '단원 끝 문항', 'End-of-theme questions']] },
+  { k: '도구', n: '물리의 도구', t: [['T.1', '수학, 실험, 자료 처리', 'Tools for physics']] },
   { k: 'A~E', n: '종합', t: [['X.E', '서술형 종합 문항', 'Extended-response questions']] },
 ];
 export const NAME = Object.fromEntries(UNITS.flatMap((u) => u.t.map(([c, n, e]) => [c, { n, e }])));
-/** 화면에 적는 이름. 단원 끝 묶음은 ‘A 끝’, 책 끝의 서술형 문항은 ‘종합’이다 */
-export const code = (id) => (id === 'X.E' ? '종합' : id.endsWith('.E') ? `${id[0]} 끝` : id);
+/** 화면에 적는 이름. 단원 끝 묶음은 ‘A 끝’, 책 끝의 서술형 문항은 ‘종합’, 도구 단원은 ‘도구’다 */
+export const code = (id) => (id === 'X.E' ? '종합' : id === 'T.1' ? '도구' : id.endsWith('.E') ? `${id[0]} 끝` : id);
+/** 받은 자료를 홈 화면의 차례로 늘어놓는다 */
+export const inOrder = (topics) => UNITS.flatMap((u) => u.t.map(([c]) => topics[c]).filter(Boolean));

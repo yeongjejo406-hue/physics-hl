@@ -3,7 +3,7 @@ import { S, on, start, signIn, signOut, sync, setProg, key, day, loadTopics, fil
 import { grade, review, inReview, isDue, passes, outcome } from './grade.js';
 import { inl, lines, md, tex, esc } from './text.js';
 import { answerPlot, isFigure } from './plot.js';
-import { UNITS, NAME, code } from './topics.js';
+import { UNITS, NAME, code, inOrder } from './topics.js';
 import { SIMS, mount } from './sims.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
@@ -12,7 +12,7 @@ const PASS = 5;
 const label = (id) => { const n = id.replace(/\D/g, ''); return id[0] === 'w' ? `WE ${n}` : id[0] === 'p' ? `PQ ${n}` : id[0] === 'e' ? `${n}번` : `자료 ${n}`; };
 const long = (id) => { const n = id.replace(/\D/g, ''); return id[0] === 'w' ? `Worked example ${n}` : id[0] === 'p' ? `Practice question ${n}` : id[0] === 'e' ? `${id[1] === 't' ? 'End-of-theme' : 'Extended-response'} question ${n}` : `Data-based question${n > 1 ? ' ' + n : ''}`; };
 /** 머리글: ‘A.1 운동학’, ‘A 단원 끝 문항’, ‘서술형 종합 문항’ */
-const title = (id, n) => (id === 'X.E' ? n : `<span>${id.endsWith('.E') ? id[0] : id}</span> ${n}`);
+const title = (id, n) => (id === 'X.E' || id === 'T.1' ? n : `<span>${id.endsWith('.E') ? id[0] : id}</span> ${n}`);
 const P = (t, id) => S.prog[key(t, id)] || {};
 const toast = (m) => { const t = $('#toast'); t.textContent = m; t.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = ''), 2600); };
 const go = (h, replace) => { if (location.hash === h) route(); else if (replace) { history.replaceState(null, '', h); route(); } else location.hash = h; };
@@ -33,7 +33,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 /* ---------- 화면 ---------- */
 const TABS = [['', '단원'], ['review', '복습'], ['formulas', '공식'], ['settings', '설정']];
 function chrome(a) {
-  const n = S.user ? Object.values(S.topics).flatMap((T) => T.items.filter((i) => isDue(P(T.id, i.id), day()))).length : 0;
+  const n = S.user ? inOrder(S.topics).flatMap((T) => T.items.filter((i) => isDue(P(T.id, i.id), day()))).length : 0;
   $('#nav').innerHTML = S.user ? TABS.map(([k, t]) => `<a href="#/${k}"${a === k ? ' aria-current="page"' : ''}>${t}${k === 'review' && n ? `<em>${n}</em>` : ''}</a>`).join('') : ''; drawSync();
 }
 const SY = { busy: '저장 중', ok: '계정에 저장됨', offline: '오프라인. 기기에 저장됨', error: '저장 실패. 기기에 저장됨', idle: '' };
@@ -48,7 +48,7 @@ function login() {
 const wait = () => { main.className = 'narrow'; main.innerHTML = S.err === 'net' ? `<h1>자료를 받지 못했다</h1><p class="lead">인터넷에 연결한 뒤 다시 받는다.</p><button class="btn pri" data-x="reload">다시 받기</button>` : S.err === 'none' ? `<h1>볼 수 있는 자료가 없다</h1><p class="lead">이 계정에는 자료를 볼 권한이 없다. 공부 데스크에서 쓰는 계정으로 로그인했는지 확인한다.</p><button class="btn" data-x="out">로그아웃</button>` : '<p class="lead" role="status">자료를 받는 중</p>'; };
 
 function home() {
-  chrome(''); main.className = 'home'; const Ts = Object.values(S.topics), last = localStorage.getItem('phl-last'), [lt, li] = (last || '').split('/'), L = S.topics[lt]?.items.find((i) => i.id === li);
+  chrome(''); main.className = 'home'; const Ts = inOrder(S.topics), last = localStorage.getItem('phl-last'), [lt, li] = (last || '').split('/'), L = S.topics[lt]?.items.find((i) => i.id === li);
   const due = Ts.flatMap((T) => T.items.filter((i) => isDue(P(T.id, i.id), day())).map((i) => [T, i])), first = Ts[0];
   main.innerHTML = `<section class="now">${L ? `<a class="next" href="#/p/${lt}/${li}"><span>이어서 풀기</span><b>${code(lt)} ${label(li)}</b><small>${esc(L.tp)}</small></a>` : first ? `<a class="next" href="#/p/${first.id}/${first.items[0].id}"><span>처음부터 풀기</span><b>${code(first.id)} ${label(first.items[0].id)}</b><small>${esc(first.items[0].tp)}</small></a>` : ''}<a class="next alt" href="#/review"><span>오늘 복습할 문항</span><b>${due.length}개</b><small>${due.length ? esc(due.slice(0, 3).map(([T, i]) => `${code(T.id)} ${label(i.id)}`).join(', ')) + (due.length > 3 ? ' 외' : '') : '틀리거나 막힌 문항이 여기에 모인다'}</small></a></section>
   ${UNITS.map((u) => `<section class="unit"><h2><b>${u.k}</b>${u.n}</h2><ul>${u.t.map(([c, n, e]) => { const T = S.topics[c]; if (!T) return `<li class="off"><span class="c">${code(c)}</span><span class="n">${n}<small>${e}</small></span><span class="z">아직 없음</span></li>`; const s = stat(T); return `<li><a href="#/t/${c}"><span class="c">${code(c)}</span><span class="n">${n}<small>${e}</small></span><span class="z"><span class="bars" aria-hidden="true">${s.by.map((v) => `<i style="--v:${pct(v, s.n)}%"></i>`).join('')}</span><small>${s.n}문항, 진도 ${pct(s.sum, s.n * PASS)}%</small></span></a></li>`; }).join('')}</ul></section>`).join('')}`;
@@ -84,7 +84,7 @@ function problem(t, id, q) {
   if (U.id !== t + id) U = { id: t + id, h: {}, s: {}, ko: false, fresh: false }; localStorage.setItem('phl-last', `${t}/${id}`); chrome('-'); main.className = 'prob';
   const n = T.items.indexOf(I), pv = T.items[n - 1], nx = T.items[n + 1], sec = T.sec.find((s) => s.id === I.sec);
   main.innerHTML = `<div class="crumb"><a href="#/t/${t}">${title(t, T.t)}</a></div>${ruler(T, id)}
-  <div class="cols"><section class="q"><header><h1>${long(id)}</h1><p>교과서 ${I.pg}쪽</p></header><button type="button" class="paper" data-x="zoom" aria-label="원문 크게 보기"><span class="ld">원문을 여는 중</span></button><div class="row"><button type="button" class="btn" data-x="ko" aria-expanded="${U.ko}">해석</button><button type="button" class="btn" data-x="inv">원문 색 바꾸기</button></div><div id="ko"></div>${I.note ? `<p class="note">${inl(I.note)}</p>` : ''}</section><section class="w" aria-label="풀이 공간"><div id="parts"></div><div id="done"></div></section></div>
+  <div class="cols"><section class="q"><header><h1>${long(id)}</h1><p>교과서 ${I.pg}쪽${I.nm ? `, 책에서는 ${I.nm}` : ''}</p></header><button type="button" class="paper" data-x="zoom" aria-label="원문 크게 보기"><span class="ld">원문을 여는 중</span></button><div class="row"><button type="button" class="btn" data-x="ko" aria-expanded="${U.ko}">해석</button><button type="button" class="btn" data-x="inv">원문 색 바꾸기</button></div><div id="ko"></div>${I.note ? `<p class="note">${inl(I.note)}</p>` : ''}</section><section class="w" aria-label="풀이 공간"><div id="parts"></div><div id="done"></div></section></div>
   <nav class="pn">${pv ? `<a href="#/p/${t}/${pv.id}"><small>이전</small>${label(pv.id)} ${esc(pv.tp)}</a>` : '<span></span>'}${nx ? `<a href="#/p/${t}/${nx.id}"><small>다음</small>${label(nx.id)} ${esc(nx.tp)}</a>` : ''}</nav>`;
   paper(t, I); drawKo(I); drawParts(t, I); drawDone(t, I, T, sec); centre();
   main.dataset.t = t; main.dataset.i = id;
@@ -148,16 +148,16 @@ function answer(t, I, k, v) {
 
 /* ---------- 복습, 공식, 설정 ---------- */
 function reviewPage() {
-  chrome('review'); main.className = 'narrow wide'; const R = Object.values(S.topics).flatMap((T) => T.items.filter((i) => inReview(P(T.id, i.id))).map((i) => ({ T, i, p: P(T.id, i.id) }))).sort((a, b) => (a.p.due || '').localeCompare(b.p.due || '') || b.p.wrong - a.p.wrong), D = R.filter((r) => isDue(r.p, day())), L = R.filter((r) => !isDue(r.p, day()));
+  chrome('review'); main.className = 'narrow wide'; const R = inOrder(S.topics).flatMap((T) => T.items.filter((i) => inReview(P(T.id, i.id))).map((i) => ({ T, i, p: P(T.id, i.id) }))).sort((a, b) => (a.p.due || '').localeCompare(b.p.due || '') || b.p.wrong - a.p.wrong), D = R.filter((r) => isDue(r.p, day())), L = R.filter((r) => !isDue(r.p, day()));
   const row = ({ T, i, p }) => `<li><a href="#/p/${T.id}/${i.id}?r=1"><b>${code(T.id)} ${label(i.id)}</b><span>${esc(i.tp)}</span><small>틀리거나 막힘 ${p.wrong}번, 이어서 맞힘 ${(p.box || 1) - 1}/3${isDue(p, day()) ? '' : `, ${when(p.due)}에`}</small></a></li>`;
   main.innerHTML = `<h1>복습</h1><p class="lead">틀리거나 막힌 문항이 모인다. 1일, 3일, 7일 간격으로 다시 나오고 세 번 이어서 맞히면 빠진다.</p>${R.length ? `<section class="grp"><h2>오늘 풀 것 <small>${D.length}개</small></h2>${D.length ? `<ul class="list rv">${D.map(row).join('')}</ul>` : '<p class="empty">오늘 다시 풀 문항은 없다.</p>'}</section>${L.length ? `<section class="grp"><h2>다음에 풀 것 <small>${L.length}개</small></h2><ul class="list rv">${L.map(row).join('')}</ul></section>` : ''}` : '<p class="empty">아직 틀리거나 막힌 문항이 없다.</p>'}`;
 }
-function formulas() { chrome('formulas'); main.className = 'narrow wide'; main.innerHTML = `<h1>공식 모음</h1><label class="chk"><input type="checkbox" id="hf"> 식 가리기 (이름과 조건만 보고 떠올린 뒤 눌러서 확인)</label><div id="ft"></div>`; const d = () => ($('#ft').innerHTML = Object.values(S.topics).filter((T) => T.f.length).map((T) => `<section class="grp"><h2>${T.id} ${T.t}</h2>${fTable(T, $('#hf').checked)}</section>`).join('')); $('#hf').onchange = d; d(); }
+function formulas() { chrome('formulas'); main.className = 'narrow wide'; main.innerHTML = `<h1>공식 모음</h1><label class="chk"><input type="checkbox" id="hf"> 식 가리기 (이름과 조건만 보고 떠올린 뒤 눌러서 확인)</label><div id="ft"></div>`; const d = () => ($('#ft').innerHTML = inOrder(S.topics).filter((T) => T.f.length).map((T) => `<section class="grp"><h2>${T.id} ${T.t}</h2>${fTable(T, $('#hf').checked)}</section>`).join('')); $('#hf').onchange = d; d(); }
 const theme = () => document.documentElement.dataset.set || 'auto';
 function settings() {
   chrome('settings'); main.className = 'narrow'; const ios = /iP(hone|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = matchMedia('(display-mode: standalone)').matches;
   main.innerHTML = `<h1>설정</h1><section class="grp"><h2>화면 모드</h2><div class="seg" role="group" aria-label="화면 모드">${[['auto', '기기 설정'], ['light', '라이트'], ['dark', '다크']].map(([k, n]) => `<button type="button" data-th="${k}" aria-pressed="${theme() === k}">${n}</button>`).join('')}</div></section>
-  <section class="grp"><h2>오프라인</h2><p>한 번 연 원문은 기기에 남는다. 소단원 전체를 미리 받을 수도 있다.</p>${Object.values(S.topics).map((T) => `<p class="row"><button type="button" class="btn" data-off="${T.id}">${code(T.id)} 전체 받기</button><span class="cap" role="status"></span></p>`).join('')}</section>
+  <section class="grp"><h2>오프라인</h2><p>한 번 연 원문은 기기에 남는다. 소단원 전체를 미리 받을 수도 있다.</p>${inOrder(S.topics).map((T) => `<p class="row"><button type="button" class="btn" data-off="${T.id}">${code(T.id)} 전체 받기</button><span class="cap" role="status"></span></p>`).join('')}</section>
   ${app ? '' : `<section class="grp"><h2>앱으로 설치</h2>${installer ? '<button type="button" class="btn pri" data-x="install">설치</button>' : `<p>${ios ? 'Safari의 공유 버튼에서 ‘홈 화면에 추가’를 누른다.' : '브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 누른다.'}</p>`}</section>`}
   <section class="grp"><h2>계정</h2><p>${esc(S.user.email || '')}</p><p>${S.syncedAt ? `마지막 저장: ${new Date(S.syncedAt).toLocaleString('ko-KR')}` : '아직 계정에 저장하지 않았다.'}${pending() ? ` 저장을 기다리는 문항 ${pending()}개.` : ''}</p><div class="row"><button type="button" class="btn" data-x="sync">지금 저장</button><button type="button" class="btn" data-x="reload">자료 다시 받기</button><button type="button" class="btn" data-x="out">로그아웃</button></div><p class="cap">같은 브라우저에서 공부 데스크를 쓰면 로그인이 이어져 있다. 여기서 로그아웃하면 그 브라우저의 공부 데스크도 함께 로그아웃된다.</p></section>`;
 }

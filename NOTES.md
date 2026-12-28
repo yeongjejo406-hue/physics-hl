@@ -4,7 +4,7 @@
 
 ## 지금 상태 (2026-12-28)
 
-A~E의 24개 소단원, 다섯 단원의 단원 끝 문항(A.E~E.E), 책 끝의 서술형 종합 문항(X.E)이 모두 끝났다. A.1 견본의 형식은 사용자가 확인했다(2026-12-28). 아직 없는 것은 도구 단원(Tools for physics, 교과서 332~362쪽 근처)의 예제와 연습문제(338쪽 8개, 360쪽 1개)뿐이다. 넣을지는 사용자에게 묻는다.
+A~E의 24개 소단원, 다섯 단원의 단원 끝 문항(A.E~E.E), 책 끝의 서술형 종합 문항(X.E)이 모두 끝났다. A.1 견본의 형식은 사용자가 확인했다(2026-12-28). 도구 단원(T.1)도 끝나 교과서의 예제, 연습문제, 자료 기반 문항, 단원 끝 문항이 모두 들어 있다. 도구 단원은 사용자가 정한 대로 E 뒤에 둔다.
 
 사용자가 정한 큰 순서: 물리 완성 → 물리 사다리와 통합 → 수학 → 최종 통합 공부 데스크. 통합은 사용자가 시작하라고 할 때 한다.
 
@@ -39,11 +39,12 @@ A~E의 24개 소단원, 다섯 단원의 단원 끝 문항(A.E~E.E), 책 끝의 
 | C.E | 완성 | | | 단원 끝 문항(교과서 470~471쪽) 5문항, 소문항 20개. 그래프 축 단위 오류 1곳 |
 | D.E | 완성 | | | 단원 끝 문항(교과서 584~585쪽) 7문항, 소문항 30개. 정답집 오류 1곳(2번 c), 단위 오식 1곳 |
 | E.E | 완성 | | | 단원 끝 문항(교과서 698~699쪽) 5문항, 소문항 22개. 정답 불일치 없음 |
+| T.1 | 완성 | 5 | 9 | 도구 단원(교과서 332~364쪽) 14문항, 소문항 28개. 정답집 오식 1곳(PQ4), 본문 오류 3곳. 책은 번호를 절마다 새로 매기므로 앱에서는 이어서 매기고 책의 번호는 문항의 `nm`에 적는다 |
 | X.E | 완성 | | | 서술형 종합 문항(교과서 700~701쪽) 3문항, 소문항 32개. 정답집 오식 1곳 |
 
 A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖에 자료 기반 문항과 단원 끝 문항(교과서 194~195쪽)이 있다.
 
-**규칙**: 소단원이 끝날 때마다 저장소에 올리고 이 파일을 고친다. 사용자가 2회차로 B~C 단원을 먼저 요청했다(2026-12-27). A.2~A.5와 D, E는 3회차에, 단원 끝 문항은 4회차에 끝냈다. 공부 데스크(study-desk-2027)와 다음 칸은 고치지 않는다.
+**규칙**: 소단원이 끝날 때마다 저장소에 올리고 이 파일을 고친다. 사용자가 2회차로 B~C 단원을 먼저 요청했다(2026-12-27). A.2~A.5와 D, E는 3회차에, 단원 끝 문항은 4회차에, 도구 단원은 5회차에 끝냈다. 공부 데스크(study-desk-2027)와 다음 칸은 고치지 않는다.
 
 ## 구조
 
@@ -52,9 +53,9 @@ A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖�
 | `src/app.js` | 화면과 이동(`#/`, `#/t/A.1/note`, `#/p/A.1/we3`, `#/review`, `#/formulas`, `#/settings`) |
 | `src/store.js` | 로그인, 자료 내려받기, 기기 저장(IndexedDB `physics-hl`), 기록 동기화 |
 | `src/grade.js` | 숫자 읽기, 채점, 복습 간격, 기록 합치기 |
-| `src/sims.js`, `src/simsA.js`, `src/simsR.js`, `src/simsD.js`, `src/simsD2.js`, `src/simsD3.js`, `src/simsD4.js`, `src/simsE1.js`, `src/simsE2.js`, `src/simsE3.js`, `src/simsE4.js`, `src/simsE5.js`, `src/simkit.js`, `src/physics.js` | 예측 모드 시뮬레이션(A.2~A.4는 `simsA.js`, A.5는 `simsR.js`, D.1은 `simsD.js`, D.2는 `simsD2.js`, D.3은 `simsD3.js`, D.4는 `simsD4.js`, E.1~E.5는 `simsE1.js`~`simsE5.js`), 함께 쓰는 그리기 도구, 계산 |
+| `src/sims.js`, `src/simsA.js`, `src/simsR.js`, `src/simsD.js`, `src/simsD2.js`, `src/simsD3.js`, `src/simsD4.js`, `src/simsE1.js`, `src/simsE2.js`, `src/simsE3.js`, `src/simsE4.js`, `src/simsE5.js`, `src/simsT.js`, `src/simkit.js`, `src/physics.js` | 예측 모드 시뮬레이션(A.2~A.4는 `simsA.js`, A.5는 `simsR.js`, D.1은 `simsD.js`, D.2는 `simsD2.js`, D.3은 `simsD3.js`, D.4는 `simsD4.js`, E.1~E.5는 `simsE1.js`~`simsE5.js`, T.1은 `simsT.js`), 함께 쓰는 그리기 도구, 계산 |
 | `src/text.js`, `src/plot.js` | 본문·수식, SVG 그래프와 자유 물체도(`fbd`, 작성 도우미의 `fig`), 샌키 도표(`sankey`, `flow`), 힘의 위치를 나타낸 그림(`drawing`, `body`), 원그래프(`pie`, `ring`), 시공간 도표(`mink`, `st`) |
-| `src/topics.js` | 24개 소단원과 단원 끝 묶음의 이름(`code`는 화면에 적는 이름) |
+| `src/topics.js` | 24개 소단원과 단원 끝 묶음의 이름(`code`는 화면에 적는 이름, `inOrder`는 홈 화면의 차례) |
 | `build.mjs` | 묶기, 글꼴, 아이콘, 서비스 워커, CSP 해시 |
 | `sql/schema.sql` | 표와 접근 규칙(이미 적용됨) |
 | `tools/` | 원문 자르기, 문항 작성 도우미, 올리기 |

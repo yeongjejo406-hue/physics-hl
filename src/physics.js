@@ -225,3 +225,13 @@ export function starType(R, T) { const y = Math.log10(lumin(R, T)), x = Math.log
 export function survey(p, b, l) { const d = 1 / p, m = d * SUN.PC, L = 4 * Math.PI * m * m * b, T = 2.9e6 / l; return { d, L: L / SUN.L, W: L, T, R: (SUN.T / T) ** 2 * Math.sqrt(L / SUN.L) }; }
 /** 핵융합. 반응물과 생성물의 원자 질량(u)으로 나오는 에너지(MeV) */
 export const fuse = (a, b) => { const s = (x) => x.reduce((p, q) => p + q, 0), d = s(a) - s(b); return { d, Q: d * 931.5 }; };
+/** 모든 오차 막대(±d)를 지나는 직선의 최대·최소 기울기. 지나는 직선이 없으면 null */
+export function slopes(P, d) {
+  let lo = Infinity, hi = -Infinity, a = null, b = null; const ok = (m, c) => P.every(([x, y]) => Math.abs(m * x + c - y) <= d + 1e-9);
+  for (const [x1, y1] of P) for (const [x2, y2] of P) if (x2 > x1) for (const s of [-1, 1]) for (const t of [-1, 1]) { const m = (y2 + t * d - y1 - s * d) / (x2 - x1), c = y1 + s * d - m * x1; if (!ok(m, c)) continue; if (m > hi) { hi = m; a = [m, c]; } if (m < lo) { lo = m; b = [m, c]; } }
+  return a ? { hi, lo, a, b } : null;
+}
+/** 최소제곱 직선 [기울기, 절편] */
+export function fitLine(P) { const n = P.length, s = (g) => P.reduce((v, p) => v + g(p), 0), X = s((p) => p[0]) / n, Y = s((p) => p[1]) / n, m = s((p) => (p[0] - X) * (p[1] - Y)) / s((p) => (p[0] - X) ** 2); return [m, Y - m * X]; }
+/** 스프레드시트 낙하 모형. 줄마다 v를 먼저 늘리고 그 v로 h를 줄인다. 바닥에 닿는 때는 마지막 줄 사이를 직선으로 읽는다 */
+export function stepFall(h, dt, g = 9.8) { const R = [[0, 0, h]]; let t = 0, v = 0, y = h; while (y > 0) { v += g * dt; y -= v * dt; t += dt; R.push([t, v, y]); } const [a, b] = R.slice(-2); return { R, n: R.length - 1, t: a[0] + (dt * a[2]) / (a[2] - b[2]), exact: Math.sqrt((2 * h) / g) }; }
