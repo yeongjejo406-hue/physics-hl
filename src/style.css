@@ -43,6 +43,13 @@ input:not([type=checkbox],[type=radio],[type=range]),textarea{width:100%;min-hei
 .unit .c{font-weight:800}.unit .n{font-weight:700}.unit .n small{font-weight:400;color:var(--sub);margin-left:9px;font-size:.875rem}.unit .z{display:flex;gap:14px;align-items:center;font-size:.875rem;color:var(--sub)}.unit .off{color:var(--sub)}.unit .off .n{font-weight:400}
 .bars{display:flex;gap:3px;width:150px}.bars i{flex:1;height:10px;background:linear-gradient(var(--ink),var(--ink)) 0/var(--v) 100% no-repeat var(--line)}
 
+/* 복습률: 넓으면 오른쪽 한켠, 좁으면 단원 목록 위 */
+.rates{display:grid;grid-template-columns:auto 1fr;gap:14px 24px;align-items:center;padding:18px 20px;margin-bottom:32px;background:var(--sheet);border:1px solid var(--line);border-radius:4px}.rates h2,.rates ul,.rates p{grid-column:1/-1}.rates p{font-size:.875rem;color:var(--sub);line-height:1.5}
+.rates svg{display:block;width:100%}.rates circle{fill:none;stroke-width:13}.rates .tr{stroke:var(--line)}.rates .fu{stroke:var(--ink)}.rates .go{stroke:var(--mark)}.rates text{fill:var(--ink);font-weight:800;font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rates .all{width:124px}.rates .all circle{stroke-width:11}.rates dl{display:grid;gap:3px}.rates dl div{display:flex;gap:12px;align-items:baseline}.rates dt{color:var(--sub);font-size:.9375rem;min-width:48px}.rates dd{font-weight:800;font-variant-numeric:tabular-nums}.rates dd small{font-weight:400;color:var(--sub)}
+.rates ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:12px 10px;padding-top:14px;border-top:1px solid var(--line)}.rates li{max-width:84px;text-align:center}.rates li b{display:block;margin-top:4px;line-height:1.3}.rates li text{font-size:22px}
+@media(min-width:1200px){main.home{display:grid;max-width:1480px;grid-template-columns:minmax(0,1fr) 288px;grid-template-rows:auto 1fr;column-gap:32px;align-items:start}.home .rates{grid-column:2;grid-row:1/3;position:sticky;top:76px;margin:0;max-height:calc(100dvh - 92px);overflow-y:auto;grid-template-columns:1fr;justify-items:center}.home .rates h2,.home .rates p{justify-self:start}.home .rates .all{width:148px}.home .rates ul{width:100%;grid-template-columns:repeat(4,1fr);gap:12px 8px}.home .rates li{justify-self:center;width:100%}}
+
 /* 눈금자 */
 .ruler{overflow-x:auto;margin:16px 0;background:var(--sheet);border:1px solid var(--line);border-radius:4px;scrollbar-width:thin}
 .ruler>div{display:flex;min-width:max-content;padding:0 6px}
