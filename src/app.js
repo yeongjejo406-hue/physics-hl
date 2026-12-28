@@ -6,6 +6,7 @@ import { answerPlot, isFigure } from './plot.js';
 import { UNITS, NAME, code, inOrder } from './topics.js';
 import { SIMS, mount } from './sims.js';
 import { IDS } from './lab/ids.js';
+import { pages } from './pages.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const main = $('#main'); let stop = null, keepScroll = 0, installer = null;
@@ -73,7 +74,7 @@ function topic(id, tab = '', sub) {
 const FL = [['all', '전체'], ['todo', '안 푼 것'], ['rv', '틀리거나 막힌 것'], ['g', '그래프 읽기']];
 function tProb(T, box) {
   const cur = sessionStorage.getItem('phl-f') || 'all', ok = { all: () => 1, todo: (i) => !P(T.id, i.id).last && !P(T.id, i.id).a, rv: (i) => inReview(P(T.id, i.id)), g: (i) => i.p.some((p) => p.g) }[cur];
-  box.innerHTML = `<div class="seg" role="group" aria-label="문항 고르기">${FL.map(([k, n]) => `<button type="button" data-f="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><p class="rule">회독 칸은 식을 스스로 고르고 답까지 맞았을 때만 체크한다. 풀이를 보고 맞혔으면 비워 둔다.</p>${T.sec.map((c) => { const L = T.items.filter((i) => i.sec === c.id && ok(i)); return L.length ? `<section class="grp"><h2>${c.t} <small>${c.en}</small></h2><ul class="list">${L.map((i) => { const p = P(T.id, i.id); return `<li><a href="#/p/${T.id}/${i.id}"><b>${label(i.id)}</b><span>${esc(i.tp)}${i.p.some((q) => q.g) ? '<em class="tag">그래프 읽기</em>' : ''}${inReview(p) ? '<em class="tag bad">복습</em>' : ''}</span></a>${boxes(T.id, i.id)}</li>`; }).join('')}</ul></section>` : ''; }).join('') || '<p class="empty">여기에 해당하는 문항이 없다.</p>'}`;
+  box.innerHTML = `<div class="seg" role="group" aria-label="문항 고르기">${FL.map(([k, n]) => `<button type="button" data-f="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><p class="rule">회독 칸은 식을 스스로 고르고 답까지 맞았을 때만 체크한다. 풀이를 보고 맞혔으면 비워 둔다.</p>${T.sec.map((c) => { const L = T.items.filter((i) => i.sec === c.id && ok(i)); return L.length ? `<section class="grp"><h2>${c.t} <small>${c.en}</small></h2><ul class="list">${L.map((i) => { const p = P(T.id, i.id); return `<li><a href="#/p/${T.id}/${i.id}"><b>${label(i.id)}</b><span>${esc(i.tp)}${i.p.some((q) => q.g) ? '<em class="tag">그래프 읽기</em>' : ''}${inReview(p) ? '<em class="tag bad">복습</em>' : ''}</span><small>${i.pg}쪽</small></a>${boxes(T.id, i.id)}</li>`; }).join('')}</ul></section>` : ''; }).join('') || '<p class="empty">여기에 해당하는 문항이 없다.</p>'}`;
 }
 /* 직접 조작하는 시뮬레이션(물리 사다리의 IB 부분)은 크므로 처음 열 때 받는다 */
 let labp; const lab = () => (labp ||= import('./lab/view.js').catch((e) => { labp = null; throw e; }));
@@ -82,7 +83,7 @@ const withLab = (box, f) => { const n = turn; if (!box.childElementCount) box.in
 const isOk = (id) => !!S.prog[key('lab', id)]?.ok, setOk = (id, ok) => setProg(key('lab', id), { ok: ok ? 1 : 0 });
 const labx = (topic) => ({ topic, isOk, setOk, toast, name: (c) => NAME[c]?.n || '', unit: (k) => UNITS.find((u) => u.k === k)?.n || '', sims: (c) => (S.topics[c]?.sim || []).map((k) => [k, SIMS[k].t]), total: Object.keys(SIMS).length });
 const ladder = (k, n, t) => (IDS.has(k) ? `<a class="btn" href="#/c/${k}/${t}">${n} 조작하기</a>` : `<a class="btn" href="${CFG.ladder}#/c/${k}" target="_blank" rel="noopener">물리 사다리: ${n}</a>`);
-const tNote = (T, box, sub) => { box.innerHTML = `<div id="br"></div><div class="notes">${T.sec.map((c) => `<section id="n-${c.id}"><h2>${c.t} <small>${c.en}</small></h2><div class="md">${md(c.b)}</div>${c.lad?.length || c.sim ? `<p class="go">${c.sim ? `<a class="btn" href="#/t/${T.id}/sim/${c.sim}">${SIMS[c.sim].t} 예측하기</a>` : ''}${(c.lad || []).map(([k, n]) => ladder(k, n, T.id)).join('')}</p>` : ''}</section>`).join('')}</div>`; if (sub) $('#n-' + sub)?.scrollIntoView(); else withLab($('#br'), (V) => ($('#br').innerHTML = V.brief(T.id))); };
+const tNote = (T, box, sub) => { box.innerHTML = `<div id="br"></div><div class="notes">${T.sec.map((c) => `<section id="n-${c.id}"><h2>${c.t} <small>${c.en}</small></h2>${pages(T.id, c.id) ? `<p class="pgs">${pages(T.id, c.id)}</p>` : ''}<div class="md">${md(c.b)}</div>${c.lad?.length || c.sim ? `<p class="go">${c.sim ? `<a class="btn" href="#/t/${T.id}/sim/${c.sim}">${SIMS[c.sim].t} 예측하기</a>` : ''}${(c.lad || []).map(([k, n]) => ladder(k, n, T.id)).join('')}</p>` : ''}</section>`).join('')}</div>`; if (sub) $('#n-' + sub)?.scrollIntoView(); else withLab($('#br'), (V) => ($('#br').innerHTML = V.brief(T.id))); };
 function tSim(T, box, sub) {
   const own = sub === 'lab', id = T.sim.includes(sub) ? sub : T.sim[0], top = `<div class="seg" role="group" aria-label="시뮬레이션 종류">${[['', '숫자로 예측하기'], ['/lab', '직접 조작하기']].map(([k, n]) => `<a href="#/t/${T.id}/sim${k}"${own === !!k ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
   if (own) { box.innerHTML = `${top}<div id="lc"></div>`; withLab($('#lc', box), (V) => ($('#lc', box).innerHTML = V.cards(T.id, T.lad, isOk))); return; }

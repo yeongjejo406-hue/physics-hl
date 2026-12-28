@@ -58,6 +58,7 @@ A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖�
 | `src/sims.js`, `src/simsA.js`, `src/simsR.js`, `src/simsD.js`, `src/simsD2.js`, `src/simsD3.js`, `src/simsD4.js`, `src/simsE1.js`, `src/simsE2.js`, `src/simsE3.js`, `src/simsE4.js`, `src/simsE5.js`, `src/simsT.js`, `src/simkit.js`, `src/physics.js` | 예측 모드 시뮬레이션(A.2~A.4는 `simsA.js`, A.5는 `simsR.js`, D.1은 `simsD.js`, D.2는 `simsD2.js`, D.3은 `simsD3.js`, D.4는 `simsD4.js`, E.1~E.5는 `simsE1.js`~`simsE5.js`, T.1은 `simsT.js`), 함께 쓰는 그리기 도구, 계산 |
 | `src/lab/` | 직접 조작하는 시뮬레이션 71개(물리 사다리의 IB 부분). `view.js` 화면(처음 쓸 때 따로 받는다), `core/` 캔버스 그리기와 조작 도구, `sims/`, `ib.js`(한눈에 보는 요약), `all.js`, `ids.js`는 `tools/ladder.mjs`가 만든다 |
 | `src/text.js`, `src/plot.js` | 본문·수식, SVG 그래프와 자유 물체도(`fbd`, 작성 도우미의 `fig`), 샌키 도표(`sankey`, `flow`), 힘의 위치를 나타낸 그림(`drawing`, `body`), 원그래프(`pie`, `ring`), 시공간 도표(`mink`, `st`) |
+| `src/pages.js` | 개념 절마다의 교과서 쪽수. 문항의 쪽수는 자료의 `pg`에 있다 |
 | `src/topics.js` | 24개 소단원과 단원 끝 묶음의 이름(`code`는 화면에 적는 이름, `inOrder`는 홈 화면의 차례) |
 | `build.mjs` | 묶기, 글꼴, 아이콘, 서비스 워커, CSP 해시 |
 | `sql/schema.sql` | 표와 접근 규칙(이미 적용됨) |
