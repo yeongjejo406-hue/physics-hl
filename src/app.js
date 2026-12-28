@@ -5,6 +5,7 @@ import { inl, lines, md, tex, esc } from './text.js';
 import { answerPlot, isFigure } from './plot.js';
 import { UNITS, NAME, code, inOrder } from './topics.js';
 import { SIMS, mount } from './sims.js';
+import { IDS } from './lab/ids.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const main = $('#main'); let stop = null, keepScroll = 0, installer = null;
@@ -31,7 +32,7 @@ const stat = (T) => { const ps = T.items.map((i) => P(T.id, i.id)); return { n: 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
 /* ---------- 화면 ---------- */
-const TABS = [['', '단원'], ['review', '복습'], ['formulas', '공식'], ['settings', '설정']];
+const TABS = [['', '단원'], ['lab', '시뮬레이션'], ['review', '복습'], ['formulas', '공식'], ['settings', '설정']];
 function chrome(a) {
   const n = S.user ? inOrder(S.topics).flatMap((T) => T.items.filter((i) => isDue(P(T.id, i.id), day()))).length : 0;
   $('#nav').innerHTML = S.user ? TABS.map(([k, t]) => `<a href="#/${k}"${a === k ? ' aria-current="page"' : ''}>${t}${k === 'review' && n ? `<em>${n}</em>` : ''}</a>`).join('') : ''; drawSync();
@@ -66,11 +67,18 @@ function tProb(T, box) {
   const cur = sessionStorage.getItem('phl-f') || 'all', ok = { all: () => 1, todo: (i) => !P(T.id, i.id).last && !P(T.id, i.id).a, rv: (i) => inReview(P(T.id, i.id)), g: (i) => i.p.some((p) => p.g) }[cur];
   box.innerHTML = `<div class="seg" role="group" aria-label="문항 고르기">${FL.map(([k, n]) => `<button type="button" data-f="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div><p class="rule">회독 칸은 식을 스스로 고르고 답까지 맞았을 때만 체크한다. 풀이를 보고 맞혔으면 비워 둔다.</p>${T.sec.map((c) => { const L = T.items.filter((i) => i.sec === c.id && ok(i)); return L.length ? `<section class="grp"><h2>${c.t} <small>${c.en}</small></h2><ul class="list">${L.map((i) => { const p = P(T.id, i.id); return `<li><a href="#/p/${T.id}/${i.id}"><b>${label(i.id)}</b><span>${esc(i.tp)}${i.p.some((q) => q.g) ? '<em class="tag">그래프 읽기</em>' : ''}${inReview(p) ? '<em class="tag bad">복습</em>' : ''}</span></a>${boxes(T.id, i.id)}</li>`; }).join('')}</ul></section>` : ''; }).join('') || '<p class="empty">여기에 해당하는 문항이 없다.</p>'}`;
 }
-const ladder = (id, n, d) => `<a class="ext" href="${CFG.ladder}#/c/${id}" target="_blank" rel="noopener"><b>${n}</b>${d ? `<span>${d}</span>` : ''}<small>물리 사다리에서 열기</small></a>`;
-const tNote = (T, box, sub) => { box.innerHTML = `<div class="notes">${T.sec.map((c) => `<section id="n-${c.id}"><h2>${c.t} <small>${c.en}</small></h2><div class="md">${md(c.b)}</div>${c.lad?.length || c.sim ? `<p class="go">${c.sim ? `<a class="btn" href="#/t/${T.id}/sim/${c.sim}">${SIMS[c.sim].t} 예측하기</a>` : ''}${(c.lad || []).map(([k, n]) => `<a class="btn" href="${CFG.ladder}#/c/${k}" target="_blank" rel="noopener">물리 사다리: ${n}</a>`).join('')}</p>` : ''}</section>`).join('')}</div>`; if (sub) $('#n-' + sub)?.scrollIntoView(); };
+/* 직접 조작하는 시뮬레이션(물리 사다리의 IB 부분)은 크므로 처음 열 때 받는다 */
+let labp; const lab = () => (labp ||= import('./lab/view.js').catch((e) => { labp = null; throw e; }));
+let turn = 0; // 받는 동안 다른 화면으로 갔으면 그리지 않는다
+const withLab = (box, f) => { const n = turn; if (!box.childElementCount) box.innerHTML = '<p class="lead" role="status">시뮬레이션을 받는 중</p>'; lab().then((V) => { if (n === turn && box.isConnected) f(V); }, () => { if (n === turn && box.isConnected) box.innerHTML = '<p class="empty">시뮬레이션을 받지 못했다. 인터넷에 연결한 뒤 이 화면을 다시 연다.</p>'; }); };
+const isOk = (id) => !!S.prog[key('lab', id)]?.ok, setOk = (id, ok) => setProg(key('lab', id), { ok: ok ? 1 : 0 });
+const labx = (topic) => ({ topic, isOk, setOk, toast, name: (c) => NAME[c]?.n || '', unit: (k) => UNITS.find((u) => u.k === k)?.n || '', sims: (c) => (S.topics[c]?.sim || []).map((k) => [k, SIMS[k].t]), total: Object.keys(SIMS).length });
+const ladder = (k, n, t) => (IDS.has(k) ? `<a class="btn" href="#/c/${k}/${t}">${n} 조작하기</a>` : `<a class="btn" href="${CFG.ladder}#/c/${k}" target="_blank" rel="noopener">물리 사다리: ${n}</a>`);
+const tNote = (T, box, sub) => { box.innerHTML = `<div id="br"></div><div class="notes">${T.sec.map((c) => `<section id="n-${c.id}"><h2>${c.t} <small>${c.en}</small></h2><div class="md">${md(c.b)}</div>${c.lad?.length || c.sim ? `<p class="go">${c.sim ? `<a class="btn" href="#/t/${T.id}/sim/${c.sim}">${SIMS[c.sim].t} 예측하기</a>` : ''}${(c.lad || []).map(([k, n]) => ladder(k, n, T.id)).join('')}</p>` : ''}</section>`).join('')}</div>`; if (sub) $('#n-' + sub)?.scrollIntoView(); else withLab($('#br'), (V) => ($('#br').innerHTML = V.brief(T.id))); };
 function tSim(T, box, sub) {
-  const id = T.sim.includes(sub) ? sub : T.sim[0];
-  box.innerHTML = `<div class="seg" role="group" aria-label="시뮬레이션 고르기">${T.sim.map((k) => `<a href="#/t/${T.id}/sim/${k}"${k === id ? ' aria-current="page"' : ''}>${SIMS[k].t}</a>`).join('')}</div><div class="sim"></div><h2 class="mt">물리 사다리의 관련 시뮬레이션</h2><div class="exts">${T.lad.map(([k, n, d]) => ladder(k, n, d)).join('')}</div>`; stop = mount($('.sim', box), id);
+  const own = sub === 'lab', id = T.sim.includes(sub) ? sub : T.sim[0], top = `<div class="seg" role="group" aria-label="시뮬레이션 종류">${[['', '숫자로 예측하기'], ['/lab', '직접 조작하기']].map(([k, n]) => `<a href="#/t/${T.id}/sim${k}"${own === !!k ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</div>`;
+  if (own) { box.innerHTML = `${top}<div id="lc"></div>`; withLab($('#lc', box), (V) => ($('#lc', box).innerHTML = V.cards(T.id, T.lad, isOk))); return; }
+  box.innerHTML = `${top}<div class="picks" role="group" aria-label="시뮬레이션 고르기">${T.sim.map((k) => `<a href="#/t/${T.id}/sim/${k}"${k === id ? ' aria-current="page"' : ''}>${SIMS[k].t}</a>`).join('')}</div><div class="sim"></div>`; stop = mount($('.sim', box), id);
 }
 const fTable = (T, hide) => `<div class="fl${hide ? ' hide' : ''}">${T.f.map(([s, n, f, c, b]) => `<div><h3>${n}</h3><button type="button" class="fx" ${hide ? 'aria-label="식 보기"' : 'tabindex="-1"'}>${tex(f, true)}</button><p>${inl(c)}</p><small>${b ? '자료집에 있음' : '자료집에 없음'}</small></div>`).join('')}</div>`;
 const tForm = (T, box) => { box.innerHTML = `<label class="chk"><input type="checkbox" id="hf"> 식 가리기 (이름과 조건만 보고 떠올린 뒤 눌러서 확인)</label><div id="ft">${fTable(T)}</div>`; $('#hf').onchange = (e) => ($('#ft').innerHTML = fTable(T, e.target.checked)); };
@@ -165,9 +173,9 @@ const miss = () => { chrome('-'); main.className = 'narrow'; main.innerHTML = '<
 
 /* ---------- 이동과 조작 ---------- */
 function route(back) {
-  stop?.(); stop = null; if (!S.user) return login(); if (!S.ready || !Object.keys(S.topics).length) { chrome('-'); return wait(); }
+  stop?.(); stop = null; turn++; if (!S.user) return login(); if (!S.ready || !Object.keys(S.topics).length) { chrome('-'); return wait(); }
   const [p, qs] = location.hash.replace(/^#\/?/, '').split('?'), [a, b, c, d] = p.split('/'), q = Object.fromEntries(new URLSearchParams(qs || ''));
-  if (!a) home(); else if (a === 't') topic(b, c || '', d); else if (a === 'p') problem(b, c, q); else if (a === 'review') reviewPage(); else if (a === 'formulas') formulas(); else if (a === 'settings') settings(); else miss();
+  if (!a) home(); else if (a === 't') topic(b, c || '', d); else if (a === 'p') problem(b, c, q); else if (a === 'review') reviewPage(); else if (a === 'formulas') formulas(); else if (a === 'settings') settings(); else if (a === 'lab') { chrome('lab'); main.innerHTML = ''; main.className = 'hub'; withLab(main, (V) => V.hub(main, b === 'terms' ? b : '', labx())); } else if (a === 'c') { if (!IDS.has(b)) return miss(); chrome('-'); main.innerHTML = ''; main.className = 'con'; withLab(main, (V) => { stop = V.concept(main, b, q, labx(c)); document.title = `${V.BY[b].t} 물리 HL`; }); } else miss();
   document.title = a === 'p' ? `${code(b || '')} ${label(c || '')} 물리 HL` : a === 't' ? `${title(b || '', NAME[b]?.n || '').replace(/<[^>]+>/g, '')} 물리 HL` : '물리 HL';
   if (!(a === 't' && c === 'note' && d) && back !== 'stay') scrollTo(0, 0);
 }
@@ -209,14 +217,15 @@ document.addEventListener('click', async (e) => {
 const keepDraft = () => $$('.part:not(.open)').forEach((f) => { const v = new FormData(f).get('v-' + f.dataset.k); if (v) U['d' + f.dataset.k] = v; });
 $('#zoom').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 function setTheme(k) { const r = document.documentElement; r.dataset.set = k; localStorage.setItem('phl-theme', k); paintTheme(); }
-const dark = matchMedia('(prefers-color-scheme: dark)'), paintTheme = () => { const r = document.documentElement, k = theme(); r.dataset.theme = k === 'auto' ? (dark.matches ? 'dark' : 'light') : k; $('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue('--ground').trim(); };
+const dark = matchMedia('(prefers-color-scheme: dark)'), paintTheme = () => { const r = document.documentElement, k = theme(); r.dataset.theme = k === 'auto' ? (dark.matches ? 'dark' : 'light') : k; $('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue('--ground').trim(); dispatchEvent(new Event('phl-theme')); };
 dark.addEventListener('change', paintTheme); paintTheme();
 addEventListener('hashchange', () => route());
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; if (location.hash === '#/settings') settings(); });
 on((why) => {
   if (why === 'sync') return drawSync(); if (why === 'prog') return;
   // 다른 기기의 기록이나 새 자료가 들어왔을 때, 답을 적는 중이면 화면을 바꾸지 않는다
-  if (why === 'remote' || why === 'topics') { const typing = document.activeElement?.matches?.('input,textarea'); if (typing && main.className === 'prob') return drawSync(); if (why === 'topics' && main.childElementCount && main.className === 'prob' && S.ready) return drawSync(); const y = scrollY; route('stay'); scrollTo(0, y); return; }
+  if (why === 'remote' || why === 'topics') { if (main.className === 'con') return drawSync(); // 조작하던 값을 지우지 않는다
+    const typing = document.activeElement?.matches?.('input,textarea'); if (typing && main.className === 'prob') return drawSync(); if (why === 'topics' && main.childElementCount && main.className === 'prob' && S.ready) return drawSync(); const y = scrollY; route('stay'); scrollTo(0, y); return; }
   route();
 });
 start();

@@ -6,7 +6,9 @@
 
 A~E의 24개 소단원, 다섯 단원의 단원 끝 문항(A.E~E.E), 책 끝의 서술형 종합 문항(X.E)이 모두 끝났다. A.1 견본의 형식은 사용자가 확인했다(2026-12-28). 도구 단원(T.1)도 끝나 교과서의 예제, 연습문제, 자료 기반 문항, 단원 끝 문항이 모두 들어 있다. 도구 단원은 사용자가 정한 대로 E 뒤에 둔다.
 
-사용자가 정한 큰 순서: 물리 완성 → 물리 사다리와 통합 → 수학 → 최종 통합 공부 데스크. 통합은 사용자가 시작하라고 할 때 한다.
+사용자가 정한 큰 순서: 물리 완성(끝) → 물리 사다리와 통합(끝, 2026-12-28) → 수학 → 최종 통합 공부 데스크. 다음 단계는 사용자가 시작하라고 할 때 한다.
+
+물리 사다리는 사용자가 “IB만 모두” 통합해 달라고 했다. IB 소단원에 연결된 63개와 IB 요약이 가리키는 8개, 모두 71개를 옮겼다. 나머지 101개는 물리 사다리에 그대로 있고 이 앱에서는 링크로만 연결한다. 물리 사다리의 두 저장소(`physadari/physadari.github.io`, `yeongjejo406-hue/physics-ladder`)는 고치지 않는다.
 
 | 소단원 | 상태 | WE | PQ | 비고 |
 |---|---|---|---|---|
@@ -50,17 +52,27 @@ A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖�
 
 | 파일 | 하는 일 |
 |---|---|
-| `src/app.js` | 화면과 이동(`#/`, `#/t/A.1/note`, `#/p/A.1/we3`, `#/review`, `#/formulas`, `#/settings`) |
+| `src/app.js` | 화면과 이동(`#/`, `#/t/A.1/note`, `#/p/A.1/we3`, `#/review`, `#/formulas`, `#/settings`, `#/t/A.1/sim/lab`, `#/c/<시뮬레이션>/<소단원>?설정`, `#/lab`, `#/lab/terms`) |
 | `src/store.js` | 로그인, 자료 내려받기, 기기 저장(IndexedDB `physics-hl`), 기록 동기화 |
 | `src/grade.js` | 숫자 읽기, 채점, 복습 간격, 기록 합치기 |
 | `src/sims.js`, `src/simsA.js`, `src/simsR.js`, `src/simsD.js`, `src/simsD2.js`, `src/simsD3.js`, `src/simsD4.js`, `src/simsE1.js`, `src/simsE2.js`, `src/simsE3.js`, `src/simsE4.js`, `src/simsE5.js`, `src/simsT.js`, `src/simkit.js`, `src/physics.js` | 예측 모드 시뮬레이션(A.2~A.4는 `simsA.js`, A.5는 `simsR.js`, D.1은 `simsD.js`, D.2는 `simsD2.js`, D.3은 `simsD3.js`, D.4는 `simsD4.js`, E.1~E.5는 `simsE1.js`~`simsE5.js`, T.1은 `simsT.js`), 함께 쓰는 그리기 도구, 계산 |
+| `src/lab/` | 직접 조작하는 시뮬레이션 71개(물리 사다리의 IB 부분). `view.js` 화면(처음 쓸 때 따로 받는다), `core/` 캔버스 그리기와 조작 도구, `sims/`, `ib.js`(한눈에 보는 요약), `all.js`, `ids.js`는 `tools/ladder.mjs`가 만든다 |
 | `src/text.js`, `src/plot.js` | 본문·수식, SVG 그래프와 자유 물체도(`fbd`, 작성 도우미의 `fig`), 샌키 도표(`sankey`, `flow`), 힘의 위치를 나타낸 그림(`drawing`, `body`), 원그래프(`pie`, `ring`), 시공간 도표(`mink`, `st`) |
 | `src/topics.js` | 24개 소단원과 단원 끝 묶음의 이름(`code`는 화면에 적는 이름, `inOrder`는 홈 화면의 차례) |
 | `build.mjs` | 묶기, 글꼴, 아이콘, 서비스 워커, CSP 해시 |
 | `sql/schema.sql` | 표와 접근 규칙(이미 적용됨) |
-| `tools/` | 원문 자르기, 문항 작성 도우미, 올리기 |
+| `tools/` | 원문 자르기, 문항 작성 도우미, 올리기, 물리 사다리에서 옮기기(`ladder.mjs`) |
 
 새 소단원을 더할 때 앱 코드는 보통 고칠 것이 없다. 자료를 올리면 단원 목록에 나타난다. 새 시뮬레이션만 단원별 `src/sims*.js`에 더하고 `src/sims.js`의 `SIMS`에 펼친다. 이름이 겹치면 시험이 실패한다. 조건마다 슬라이더가 다르면 `pm`에 적는다(코드는 공개되므로 교과서의 수를 넣지 않는다).
+
+## 물리 사다리에서 옮긴 부분
+
+- `node tools/ladder.mjs <physics-ladder 폴더>`를 돌리면 `src/lab/sims/`, `src/lab/core/util.js`, `src/lab/ib.js`, `src/lab/all.js`, `src/lab/ids.js`, `test/lab.test.mjs`를 새로 만든다. **이 파일들은 손으로 고치지 않는다.** 바꿀 것은 도구 안의 `FIX`, `UNITS`에 적는다.
+- 옮기며 바꾼 것: 중력 가속도 9.81 → 9.8(자료집 값), 단위 m/s → m s⁻¹, 축 이름 ‘속도 / m s⁻¹’, 휴대폰에서 겹치던 글 한 곳.
+- 개념 자료의 `lad`에 적힌 이름이 `ids.js`에 있으면 앱 안에서 열고, 없으면 물리 사다리로 간다. 자료(Supabase)는 고칠 필요가 없다.
+- ‘설명할 수 있음’ 표시는 `phys_progress`에 `lab/<이름>`으로 저장한다. 물리 사다리에 남긴 표시는 다른 주소의 기기 저장소에 있어 옮길 수 없다.
+- 유출 검사(`leak.py`)를 돌리면 `src/lab`에서 자료집과 같은 식이 겹친다고 나온다. 공개된 물리 사다리의 글이므로 식은 빼고 견준다(글이 겹친 곳은 없다).
+- `심화` 표시는 실러버스보다 깊은 모형을 쓰는 화면이다.
 
 ## Supabase
 
@@ -74,7 +86,7 @@ A 단원 전체는 Worked example 112개, Practice question 136개다. 이 밖�
 
 - `sec` 개념 절 `{id, t, en, b(마크다운과 $수식$), lad, sim?}`
 - `f` 공식 `[절, 이름, tex, 조건, 자료집에 있으면 1]`, `m` 실수 `[묶음, 글, [문항]]`, `er` 오탈자 `[위치, 인쇄된 것, 바른 것]`
-- `lad` 물리 사다리 `[개념 id, 이름, 설명]` → `https://physadari.github.io/#/c/<id>`
+- `lad` 관련 시뮬레이션 `[이름, 제목, 설명]`. 앱에 있으면 `#/c/<이름>`, 없으면 `https://physadari.github.io/#/c/<이름>`
 - 단원 끝 문항은 소단원처럼 `A.E`~`E.E`, 책 끝의 서술형 종합 문항은 `X.E`라는 묶음이다. 문항 id는 `et1`, `er1`이고 `ref`에 쓰는 소단원을 적는다(풀이 뒤에 개념 보기 단추가 된다). `sec`의 `b`와 `f`를 비우면 개념과 공식 탭이 사라진다. 화면에 적는 이름은 `src/topics.js`의 `code`가 정한다
 - `items` 문항 `{id(we·pq·dq·et·er+번호), sec, pg, tp(한 줄 제목), ko(해석), p(소문항), x(실수), sim?, note?, img}`
 - 소문항 `{k, ko, t(num·mcq·text·sketch), l?, s(단계: T 생각, F 공식, S 대입, R 결과), h(힌트), ans, chk, g?(그래프를 읽는 문항이면 1)}`

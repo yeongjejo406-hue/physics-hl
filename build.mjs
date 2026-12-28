@@ -2,13 +2,15 @@
 import { build } from 'esbuild';
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
+import { basename } from 'node:path';
 import { mkdir, rm, readFile, writeFile, copyFile, readdir } from 'node:fs/promises';
 
 const D = 'dist'; await rm(D, { recursive: true, force: true }); await mkdir(`${D}/fonts`, { recursive: true }); await mkdir(`${D}/icons`);
 const sha = (s, n = 10) => createHash('sha256').update(s).digest('hex').slice(0, n);
 
-const js = await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'esm', target: ['es2022', 'safari16'], write: false, legalComments: 'none' });
-const J = js.outputFiles[0].text, jn = `app-${sha(J)}.js`; await writeFile(`${D}/${jn}`, J);
+const js = await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'esm', splitting: true, outdir: D, entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', metafile: true, target: ['es2022', 'safari16'], write: false, legalComments: 'none' });
+// 앱의 입구, 함께 쓰는 조각, 처음 쓸 때 받는 시뮬레이션 묶음(view-…)으로 나뉜다
+const parts = js.outputFiles.map((f) => [basename(f.path), f.text]), jn = parts.map((p) => p[0]).find((n) => n.startsWith('app-')), J = parts.map((p) => p[1]).join(''); for (const [n, t] of parts) await writeFile(`${D}/${n}`, t);
 
 const kd = 'node_modules/katex/dist', fonts = [];
 // KaTeX 글꼴은 woff2만 쓴다
@@ -32,7 +34,7 @@ const html = (await readFile('src/index.html', 'utf8')).replace('<!--HASH-->', (
 await writeFile(`${D}/index.html`, html); await writeFile(`${D}/.nojekyll`, ''); await writeFile(`${D}/robots.txt`, 'User-agent: *\nDisallow: /\n');
 
 /* 서비스 워커: 앱 파일만 저장한다. 문제와 이미지는 앱이 로그인한 사람의 기기 저장소에 따로 둔다 */
-const shell = ['./', jn, cn, 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', ...fonts], V = sha(html + J + C + shell.join());
+const shell = ['./', ...parts.map((p) => p[0]), cn, 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', ...fonts], V = sha(html + J + C + shell.join());
 await writeFile(`${D}/sw.js`, `const V='physics-hl-${V}',A=${JSON.stringify(shell)};
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(A.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('physics-hl-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
@@ -45,4 +47,4 @@ e.respondWith(caches.match(r,{ignoreSearch:true}).then(x=>x||fetch(r)))});
 const pk = ['katex', '@supabase/supabase-js', '@sun-typeface/suit']; let L = '이 앱에 들어 있는 다른 사람의 저작물과 이용 허락\n\n';
 for (const p of pk) { const v = JSON.parse(await readFile(`node_modules/${p}/package.json`, 'utf8')); const f = (await readdir(`node_modules/${p}`)).find((x) => /^licen[cs]e/i.test(x)); L += `${p} ${v.version} (${v.license})\n${'-'.repeat(40)}\n${f ? await readFile(`node_modules/${p}/${f}`, 'utf8') : 'MIT License'}\n\n`; }
 await writeFile(`${D}/licenses.txt`, L);
-console.log(`js ${(J.length / 1024).toFixed(0)} KB, css ${(C.length / 1024).toFixed(0)} KB, fonts ${fonts.length}`);
+console.log(`js ${(J.length / 1024).toFixed(0)} KB (${parts.map(([n, t]) => `${n.split('-')[0]} ${(t.length / 1024).toFixed(0)}`).join(', ')}), css ${(C.length / 1024).toFixed(0)} KB, fonts ${fonts.length}`);

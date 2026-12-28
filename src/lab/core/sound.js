@@ -1,0 +1,3 @@
+// 소리 (사용자가 누를 때만)
+let AC; export const audio = () => { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); return AC; };
+export function playWave(fn, dur, vol = 0.18) { const a = audio(), n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); let m = 0; for (let i = 0; i < n; i++) { d[i] = fn(i / a.sampleRate); m = Math.max(m, Math.abs(d[i])); } const k = Math.floor(a.sampleRate * 0.02); for (let i = 0; i < n; i++) d[i] = (d[i] / (m || 1)) * vol * Math.min(1, i / k, (n - i) / k); const src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(); return src; }
